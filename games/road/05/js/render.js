@@ -256,10 +256,12 @@ export function drawNetwork(canvas, network, inputLabels, outputLabels) {
     ctx.fillStyle = "#8b949e";
     ctx.font = "10px ui-monospace, monospace";
     ctx.textBaseline = "middle";
-    if (shape[0] <= 24) {
+    if (shape[0] <= 48) {
+        ctx.font = `${Math.min(10, Math.floor((height - 2 * padY) / shape[0]))}px ui-monospace, monospace`;
         ctx.textAlign = "right";
         inputLabels.forEach((label, i) => ctx.fillText(label, colX(0) - radius - 4, rowY(shape[0], i)));
     }
+    ctx.font = "10px ui-monospace, monospace";
     ctx.textAlign = "left";
     const last = shape.length - 1;
     outputLabels.forEach((label, i) => ctx.fillText(label, colX(last) + radius + 4, rowY(shape[last], i)));

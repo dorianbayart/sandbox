@@ -1,7 +1,8 @@
 // Neural Lab: settings, fixed-step loop, display, history of trainings, export/import
 import { Trainer } from './trainer.js';
+import { WorkerPool } from './pool.js';
 import { Network } from './network.js';
-import { PHYSICS_VERSION, MAX_SPEED, OUTPUTS, CUT_IN_INPUTS, rayLayout, closingRays, inputCount, networkShape } from './car.js';
+import { PHYSICS_VERSION, MAX_SPEED, OUTPUTS, CUT_IN_INPUTS, SEES_CAR_TYPE, rayLayout, closingRays, inputCount, networkShape } from './car.js';
 import { drawTrack, drawNetwork, drawChart, zoomRange, RUN_COLORS } from './render.js';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +13,7 @@ const RUNS_KEY = "neuralLab05.runs2"; // runs2: concentrated rays and validation
 const MAX_RUNS = 8;
 
 let trainer = null;
+const pool = WorkerPool.create(); // Hidden tracks on the other cores (null: run in the page)
 let currentRun = null;
 let runs = loadRuns();
 let speed = 1;                 // Steps ×1, ×10, ×100, or Infinity for "Max"
@@ -55,6 +57,9 @@ function readConfig() {
         episodeSteps: Math.round(intField("episodeSeconds", 10, 300) * STEPS_PER_SECOND),
         seed: Math.round(intField("seed", 1, 2 ** 31)),
         difficulty: $("difficulty").value,
+        method: $("method").value,
+        esSigma: intField("esSigma", 0.005, 1),
+        esLearningRate: intField("esLearningRate", 0.001, 1),
     };
 }
 
@@ -88,8 +93,17 @@ function sigmaSummary() {
 
 function runLabel(config, shape) {
     const hidden = config.hidden.length ? `[${config.hidden.join(",")}]` : "[none]";
-    return `${hidden} ${config.rays}+8 rays · mem ${config.memory} · ${Network.paramCount(shape)} params · pop ${config.populationSize}` +
-        ` · ${config.changesPerChild} chg · σ ${config.sigmaStart}→${config.sigmaMin}`;
+    const method = config.method === "es"
+        ? `ES σ ${config.esSigma} lr ${config.esLearningRate}`
+        : `GA ${config.changesPerChild} chg σ ${config.sigmaStart}→${config.sigmaMin}`;
+    return `${hidden} ${config.rays}+8 rays · mem ${config.memory} · ${Network.paramCount(shape)} params · pop ${config.populationSize} · ${method}`;
+}
+
+// Settings of the chosen learning method only
+function showMethodFields() {
+    const es = $("method").value === "es";
+    $("gaFields").hidden = es;
+    $("esFields").hidden = !es;
 }
 
 const difficultyName = value => $("difficulty").querySelector(`option[value="${value}"]`).textContent;
@@ -110,7 +124,9 @@ function startTraining(importedGenome = null) {
     }
     $("error").textContent = "";
 
-    trainer = new Trainer(config, importedGenome);
+    if (trainer) trainer.stop();
+    if (pool) pool.reset();   // Hidden races of the previous training are dropped
+    trainer = new Trainer(config, importedGenome, pool);
     const usedColors = runs.map(r => r.color);
     skipTo = 0;
     currentRun = {
@@ -147,7 +163,7 @@ function frame(now) {
         do {
             trainer.tick();
             stepsCounted++;
-        } while (trainer.generation < skipTo && performance.now() < deadline);
+        } while (trainer.generation < skipTo && !trainer.waiting && performance.now() < deadline);
         pendingSteps = 0;
     } else if (trainer && !paused) {
         const deadline = performance.now() + (speed === Infinity ? FRAME_BUDGET_MAX_MS : FRAME_BUDGET_MS);
@@ -155,7 +171,7 @@ function frame(now) {
             do {
                 trainer.tick();
                 stepsCounted++;
-            } while (performance.now() < deadline);
+            } while (!trainer.waiting && performance.now() < deadline);
         } else {
             pendingSteps += elapsed / 1000 * STEPS_PER_SECOND * speed;
             while (pendingSteps >= 1) {
@@ -194,14 +210,16 @@ function render() {
     const { rays, memory } = trainer.config;
     const memoryLabels = Array.from({ length: memory }, (_, m) => `mem ${m + 1}`);
     const angles = Array.from(rayLayout(rays).angles, a => `${Math.round(a * 180 / Math.PI)}°`);
-    const inputLabels = angles.concat("speed", closingRays(rays).map(k => `Δ ${angles[k]}`), ["cut-in L", "cut-in R"], memoryLabels);
+    const carLabels = SEES_CAR_TYPE ? angles.map(a => `car ${a}`) : [];
+    const inputLabels = angles.concat("speed", closingRays(rays).map(k => `Δ ${angles[k]}`), ["cut-in L", "cut-in R"],
+        carLabels, memoryLabels);
     drawNetwork($("network"), leader && leader.network, inputLabels, OUTPUTS.concat(memoryLabels));
     renderStats(leader);
 }
 
-const STAT_NAMES = ["Generation", "Track", "Difficulty", "Race time", "Alive", "Leader", "Champion, this race",
+const STAT_NAMES = ["Generation", "Tracks", "Difficulty", "Race time", "Alive", "Leader", "Champion, this race",
     "Champion (validation)",
-    "Mutation σ · rate", "Network", "Parameters", "Speed (steps)", "Zoom"];
+    "Mutation", "Network", "Parameters", "Speed (shown race)", "Zoom"];
 
 // Built once: the values change, the "+" button next to the generation stays
 function buildStats() {
@@ -219,14 +237,16 @@ function renderStats(leader) {
     const champion = trainer.champion;
     const values = [
         skipTo > trainer.generation ? `${trainer.generation} → ${skipTo}` : trainer.generation,
-        `${trainer.trackIndex + 1}/${c.tracksPerGeneration}`,
+        tracksStat(),
         difficultyName(trainer.road.difficulty),                // Of the current race
-        `${(trainer.step / STEPS_PER_SECOND).toFixed(1)}/${c.episodeSteps / STEPS_PER_SECOND}s`,
+        trainer.waiting ? "waiting for the hidden tracks"
+            : `${(trainer.step / STEPS_PER_SECOND).toFixed(1)}/${c.episodeSteps / STEPS_PER_SECOND}s`,
         `${trainer.aliveCount()}/${c.populationSize}`,
         `${Math.round(leader ? leader.distance : 0)}px`,
         ghostStat(),
         champion ? `${Math.round(champion.fitness)}px · gen ${champion.generation}` : "–",
-        `σ ${trainer.mutationSigma.toFixed(3)} · ${trainer.mutationRate.toPrecision(2)}`,
+        c.method === "es" ? `σ ${c.esSigma} · lr ${c.esLearningRate}`
+            : `σ ${trainer.mutationSigma.toFixed(3)} · rate ${trainer.mutationRate.toPrecision(2)}`,
         `${trainer.shape.join("→")}`,
         trainer.paramCount,
         `${Math.round(stepsPerSecond)}/s (×${(stepsPerSecond / STEPS_PER_SECOND).toFixed(1)})`,
@@ -236,6 +256,14 @@ function renderStats(leader) {
         const text = String(values[el.dataset.stat]);
         if (el.textContent !== text) el.textContent = text;
     });
+}
+
+// Track 1 is shown, the others run out of sight: "1 + 6/9 hidden"
+function tracksStat() {
+    const hidden = trainer.config.tracksPerGeneration - 1;
+    if (hidden === 0) return "1/1";
+    const done = trainer.tracksDone - (trainer.race.done ? 1 : 0);
+    return `1 + ${done}/${hidden} hidden`;
 }
 
 // The champion racing with the generation: its distance, or where it went out
@@ -339,6 +367,7 @@ function exportChampion() {
             speed: true,
             closingRays: closingRays(trainer.config.rays).map(k => +layout.angles[k].toFixed(4)), // Closing speed seen by these rays (radians)
             cutIns: CUT_IN_INPUTS,                                      // Traffic about to come into the lane, from the left, from the right
+            carType: SEES_CAR_TYPE,                                     // Then, for each ray, 1 if it hits a car, 0 for the border or nothing
             memory: trainer.config.memory,                              // Memory values fed back from the previous step
         },
         outputs: OUTPUTS.concat(Array.from({ length: trainer.config.memory }, (_, m) => `memory${m + 1}`)),
@@ -391,6 +420,7 @@ $("settings").addEventListener("submit", event => {
 $("hidden").addEventListener("input", updatePreview);
 $("rays").addEventListener("change", updatePreview);
 $("memory").addEventListener("change", updatePreview);
+$("method").addEventListener("change", showMethodFields);
 for (const id of ["changesPerChild", "sigmaStart", "sigmaDecay", "sigmaMin"]) $(id).addEventListener("input", updatePreview);
 
 // "?" buttons: show or hide the explanation they point to
@@ -441,6 +471,7 @@ $("difficulty").addEventListener("change", () => {
 setupZoom($("track"));
 buildStats();
 
+showMethodFields();
 updatePreview();
 startTraining();
 requestAnimationFrame(frame);

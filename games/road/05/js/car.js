@@ -18,7 +18,7 @@ export const RAY_NEAR = 220;                // Length of the outer rays of the f
 export const RAY_FAR = 880;                 // Length of the middle ray
 const RAY_CONCENTRATION = 1.7;              // > 1: rays closer together in the middle
 // Bump this when the physics, sensors or inputs change: brains are only valid in the simulation that trained them
-export const PHYSICS_VERSION = "lab05-9";
+export const PHYSICS_VERSION = "lab05-10";
 
 // Network outputs, then the memory outputs
 export const OUTPUTS = ["throttle", "brake", "steering"];
@@ -71,10 +71,15 @@ export function closingRays(fanCount) {
     return Array.from({ length: n }, (_, i) => first + i);
 }
 
-// Network inputs: every ray, the speed, the closing speeds, the two cut-in inputs, then the
-// memory fed back from the previous step
+// What each ray hits: 1 for a car, 0 for the road border or nothing. With the distance alone,
+// a car and the border look the same; a driver tells them apart at once.
+export const SEES_CAR_TYPE = true;
+
+// Network inputs: every ray, the speed, the closing speeds, the two cut-in inputs, what each
+// ray hits, then the memory fed back from the previous step
 export function inputCount(fanCount, memory = 0) {
-    return fanCount + 2 * SIDE_RAY_ANGLES.length + 1 + closingRays(fanCount).length + CUT_IN_INPUTS.length + memory;
+    const rays = fanCount + 2 * SIDE_RAY_ANGLES.length;
+    return rays + 1 + closingRays(fanCount).length + CUT_IN_INPUTS.length + (SEES_CAR_TYPE ? rays : 0) + memory;
 }
 
 // Network shape for these sensors, hidden layers and memory
@@ -117,7 +122,8 @@ export class Car {
         this.closingRays = closingRays(fanCount);
         this.seen = new Float64Array(this.rayCount).fill(NaN); // Distance seen by each ray at the previous step (NaN = nothing)
         this.cutInStart = this.rayCount + 1 + this.closingRays.length;
-        this.memoryStart = this.cutInStart + CUT_IN_INPUTS.length;
+        this.carTypeStart = this.cutInStart + CUT_IN_INPUTS.length;
+        this.memoryStart = this.carTypeStart + (SEES_CAR_TYPE ? this.rayCount : 0);
         this.inputs = new Float64Array(this.memoryStart + this.memorySize);
         this.rayHits = new Float64Array(this.rayCount); // Hit fraction of each ray (1 = nothing seen)
         this.polygon = carPolygon(x, 0, 0, CAR_WIDTH, CAR_LENGTH);
@@ -175,7 +181,7 @@ export class Car {
             const a = this.rayAngle(k), length = this.rayLengths[k];
             const ex = this.x + Math.sin(a) * length;
             const ey = this.y - Math.cos(a) * length;
-            let hit = 1;
+            let hit = 1, isCar = 0;
             const rayMinX = Math.min(this.x, ex), rayMaxX = Math.max(this.x, ex);
 
             // Road borders: only the segments between the car and the end of the ray, and
@@ -186,11 +192,11 @@ export class Car {
                 const { left, right } = road.segment(i);
                 if (Math.max(left[0], left[2]) >= rayMinX) {
                     const tl = segmentHit(this.x, this.y, ex, ey, left[0], left[1], left[2], left[3]);
-                    if (tl >= 0 && tl < hit) hit = tl;
+                    if (tl >= 0 && tl < hit) hit = tl, isCar = 0;
                 }
                 if (Math.min(right[0], right[2]) <= rayMaxX) {
                     const tr = segmentHit(this.x, this.y, ex, ey, right[0], right[1], right[2], right[3]);
-                    if (tr >= 0 && tr < hit) hit = tr;
+                    if (tr >= 0 && tr < hit) hit = tr, isCar = 0;
                 }
             }
 
@@ -203,11 +209,12 @@ export class Car {
                 for (let j = 0; j < 4; j++) {
                     const a1 = p[j], b1 = p[(j + 1) % 4];
                     const th = segmentHit(this.x, this.y, ex, ey, a1.x, a1.y, b1.x, b1.y);
-                    if (th >= 0 && th < hit) hit = th;
+                    if (th >= 0 && th < hit) hit = th, isCar = 1;
                 }
             }
             this.rayHits[k] = hit;
             this.inputs[k] = 1 - hit;
+            if (SEES_CAR_TYPE) this.inputs[this.carTypeStart + k] = isCar;
         }
         this.inputs[this.rayCount] = this.speed / MAX_SPEED;
         this.senseClosing();

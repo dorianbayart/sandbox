@@ -1,76 +1,55 @@
-// Training loop, independent of the display: one call to tick() = one fixed simulation step.
-// A generation = the whole population races on the same track(s) and traffic; its fitness is
-// the average distance reached; the genetic algorithm then builds the next generation.
-// Validation: the best car of each generation also drives alone on fixed tracks never used
-// for training. That score tells how well it drives anywhere, not just on lucky tracks, and
-// it picks the champion.
+// Training loop, independent of the display. A generation = the whole population races on the
+// same tracks and traffic; its fitness is the average distance reached. Track 1 is the one shown,
+// one call to tick() = one fixed step of it; the other tracks run at once out of sight (in Web
+// Workers when there are some, see jobs.js). The generation ends when all of them are done.
+// Then a learning method builds the next generation:
+// - "ga", genetic algorithm: the best ones are kept, the others are mutated children of good ones;
+// - "es", evolution strategy: one mean network moves towards the variations that did well (es.js).
+// Validation: the best network of each generation (the mean, for "es") also drives alone on
+// fixed tracks never used for training. That score tells how well it drives anywhere, not just
+// on lucky tracks, and it picks the champion.
 import { Race } from './race.js';
 import { Network } from './network.js';
 import { nextGeneration, populationFrom } from './genetics.js';
+import { EvolutionStrategy } from './es.js';
+import { runJob } from './jobs.js';
 import { hashSeed } from './rng.js';
 import { networkShape, rayLayout, closingRays, CUT_IN_INPUTS } from './car.js';
 
-export const VALIDATION_TRACKS = 10;      // One car only: cheap, and a champion picked on 10 tracks owes little to luck
+export const VALIDATION_TRACKS = 10;   // One car only: cheap, and a champion picked on 10 tracks owes little to luck
 const VALIDATION_SEED = 20261120;      // Same validation tracks for every training: scores compare
-const VALIDATION_STEPS_PER_TICK = 3;   // Runs alongside the next generation
-
-// Drives one genome on the validation tracks, a few steps at a time
-class Validation {
-    constructor(generation, genome, shape, rayCount, maxSteps, difficulty) {
-        this.generation = generation;
-        this.difficulty = difficulty;
-        this.genome = genome;
-        this.shape = shape;
-        this.rayCount = rayCount;
-        this.maxSteps = maxSteps;
-        this.track = 0;
-        this.sum = 0;
-        this.done = false;
-        this.score = 0;
-        this.startRace();
-    }
-
-    startRace() {
-        const network = new Network(this.shape, this.genome);
-        this.race = new Race(hashSeed(VALIDATION_SEED, this.track), [network], this.rayCount, this.maxSteps, this.difficulty);
-    }
-
-    advance(steps) {
-        for (let s = 0; s < steps && !this.done; s++) {
-            this.race.tick();
-            if (!this.race.done) continue;
-            this.sum += this.race.cars[0].bestD;
-            this.track++;
-            if (this.track < VALIDATION_TRACKS) {
-                this.startRace();
-            } else {
-                this.done = true;
-                this.score = this.sum / VALIDATION_TRACKS;
-            }
-        }
-    }
-}
 
 export class Trainer {
-    // config: { hidden: [8, 6], rays, memory, populationSize, elites, changesPerChild, sigmaStart, sigmaDecay,
-    //           sigmaMin, tracksPerGeneration, sameTracks, episodeSteps, seed, difficulty }
-    // The difficulty may change during the training: it applies from the next race.
-    constructor(config, importedGenome = null) {
-        this.config = config;
-        this.shape = networkShape(config.rays, config.hidden, config.memory); // Rays, speed, cut-ins, memory → pedals, steering, memory
+    // config: { method: "ga" | "es", hidden: [8, 6], rays, memory, populationSize, tracksPerGeneration,
+    //           sameTracks, episodeSteps, seed, difficulty,
+    //           ga: elites, changesPerChild, sigmaStart, sigmaDecay, sigmaMin; es: esSigma, esLearningRate }
+    // The difficulty may change during the training: it applies from the next generation.
+    // runner: runs a job (see jobs.js) and returns its result, or a promise of it (Web Workers)
+    constructor(config, importedGenome = null, runner = null) {
+        this.config = { method: "ga", ...config };
+        this.run = runner ? job => runner.run(job) : runJob;
+        this.shape = networkShape(config.rays, config.hidden, config.memory); // Rays, speed, closing speeds, cut-ins, memory → pedals, steering, memory
         this.paramCount = Network.paramCount(this.shape);
         // Chance for each parameter to change, so that a child gets about `changesPerChild` changes
-        this.mutationRate = Math.min(1, config.changesPerChild / this.paramCount);
+        this.mutationRate = Math.min(1, (config.changesPerChild || 1) / this.paramCount);
 
         this.generation = 1;
-        this.genomes = importedGenome
-            ? populationFrom(importedGenome, config.populationSize, this.mutationRate, this.mutationSigma)
-            : Array.from({ length: config.populationSize }, () => Network.randomGenome(this.shape, Math.random, this.cutInInputs()));
+        const start = () => Network.randomGenome(this.shape, Math.random, this.cutInInputs());
+        if (this.config.method === "es") {
+            this.es = new EvolutionStrategy(importedGenome || start(), {
+                populationSize: config.populationSize, sigma: config.esSigma, learningRate: config.esLearningRate,
+            });
+            this.genomes = this.es.population();
+        } else {
+            this.genomes = importedGenome
+                ? populationFrom(importedGenome, config.populationSize, this.mutationRate, this.mutationSigma)
+                : Array.from({ length: config.populationSize }, start);
+        }
 
         this.history = [];      // { generation, best, mean, validation, sigma } per generation
         this.champions = {};    // Per difficulty, the best validation score: { genome, fitness, generation, difficulty }
-        this.validation = null;
         this.totalSteps = 0;
+        this.stopped = false;
         this.listeners = [];
         this.startGeneration();
     }
@@ -87,8 +66,10 @@ export class Trainer {
         return CUT_IN_INPUTS.map((_, i) => first + i);
     }
 
-    // Mutation size of the current generation: big steps first, then finer and finer, never below the minimum
+    // Size of the changes this generation. Genetic algorithm: big steps first, then finer and
+    // finer, never below the minimum. Evolution strategy: the size of the variations
     get mutationSigma() {
+        if (this.config.method === "es") return this.config.esSigma;
         const { sigmaStart, sigmaDecay, sigmaMin } = this.config;
         return Math.max(sigmaMin, sigmaStart * (1 - sigmaDecay) ** (this.generation - 1));
     }
@@ -102,25 +83,57 @@ export class Trainer {
         this.listeners.forEach(listener => listener());
     }
 
+    // A new training replaces this one: results still to come are dropped
+    stop() {
+        this.stopped = true;
+    }
+
+    // Calls `use` with the result of a job, now or when the worker answers
+    whenDone(result, use) {
+        if (result && typeof result.then === "function") result.then(value => { if (!this.stopped) use(value); });
+        else use(result);
+    }
+
     trackSeed(trackIndex) {
         const { seed, sameTracks } = this.config;
         return sameTracks ? hashSeed(seed, trackIndex) : hashSeed(seed, this.generation, trackIndex);
     }
 
-    startGeneration() {
-        this.fitnessSum = new Float64Array(this.genomes.length);
-        this.trackIndex = 0;
-        this.startEpisode();
+    job(extra) {
+        const { rays, episodeSteps: steps, difficulty } = this.config;
+        return { shape: this.shape, rays, steps, difficulty, ...extra };
     }
 
-    startEpisode() {
+    // Tracks 2…N go out of sight at once; track 1 is the race shown
+    startGeneration() {
+        const tracks = this.config.tracksPerGeneration;
+        this.fitnessSum = new Float64Array(this.genomes.length);
+        this.tracksDone = 0;
+        const generation = this.generation;
+        for (let t = 1; t < tracks; t++) {
+            this.whenDone(this.run(this.job({ type: "race", seed: this.trackSeed(t), genomes: this.genomes })), result => {
+                if (this.generation === generation) this.addScores(result.scores);
+            });
+        }
+        this.startShownRace();
+    }
+
+    addScores(scores) {
+        for (let i = 0; i < scores.length; i++) this.fitnessSum[i] += scores[i];
+        this.tracksDone++;
+    }
+
+    startShownRace() {
         const networks = this.genomes.map(genome => new Network(this.shape, genome));
         // The champion of this difficulty drives the race too, to compare with the generation
         const champion = this.champion;
-        this.race = new Race(this.trackSeed(this.trackIndex), networks, this.config.rays, this.config.episodeSteps,
+        this.race = new Race(this.trackSeed(0), networks, this.config.rays, this.config.episodeSteps,
             this.config.difficulty, champion ? new Network(this.shape, champion.genome) : null);
         this.ghostGeneration = champion ? champion.generation : null;
-        this.race.cars.forEach((car, i) => { car.isElite = i < this.config.elites && this.generation > 1; });
+        // Gold: the elites (genetic algorithm), or the mean network (evolution strategy)
+        this.race.cars.forEach((car, i) => {
+            car.isElite = this.config.method === "es" ? i === 0 : i < this.config.elites && this.generation > 1;
+        });
     }
 
     // What the display shows
@@ -130,57 +143,55 @@ export class Trainer {
     get step() { return this.race.step; }
     get ghost() { return this.race.ghost; }
 
-    tick() {
-        if (this.validation) {
-            this.validation.advance(VALIDATION_STEPS_PER_TICK);
-            if (this.validation.done) this.endValidation();
-        }
-        this.race.tick();
-        this.totalSteps++;
-        if (this.race.done) this.endEpisode();
+    // The race shown is over, the hidden ones are still running
+    get waiting() {
+        return this.race.done && this.tracksDone < this.config.tracksPerGeneration;
     }
 
-    endEpisode() {
-        this.race.cars.forEach((car, i) => { this.fitnessSum[i] += car.bestD; });
-        this.trackIndex++;
-        if (this.trackIndex < this.config.tracksPerGeneration) {
-            this.startEpisode();
-        } else {
-            this.endGeneration();
+    tick() {
+        if (!this.race.done) {
+            this.race.tick();
+            this.totalSteps++;
+            if (this.race.done) this.addScores(Float64Array.from(this.race.cars, car => car.bestD));
         }
+        if (this.race.done && this.tracksDone >= this.config.tracksPerGeneration) this.endGeneration();
     }
 
     endGeneration() {
         const tracks = this.config.tracksPerGeneration;
-        const population = this.genomes.map((genome, i) => ({ genome, fitness: this.fitnessSum[i] / tracks }));
-        const fitnesses = population.map(p => p.fitness);
+        const fitnesses = Array.from(this.fitnessSum, sum => sum / tracks);
         const best = Math.max(...fitnesses);
         const mean = fitnesses.reduce((a, b) => a + b, 0) / fitnesses.length;
-        const bestIndividual = population[fitnesses.indexOf(best)];
         this.history.push({ generation: this.generation, best, mean, validation: null, sigma: this.mutationSigma });
 
-        // The previous validation must end first (short generations), then the best one is validated
-        if (this.validation) {
-            this.validation.advance(Infinity);
-            this.endValidation();
+        if (this.config.method === "es") {
+            this.es.update(fitnesses);
+            this.validate(Float64Array.from(this.es.theta));   // The mean after this generation's step
+            this.genomes = this.es.population();
+        } else {
+            const population = this.genomes.map((genome, i) => ({ genome, fitness: fitnesses[i] }));
+            this.validate(Float64Array.from(this.genomes[fitnesses.indexOf(best)]));
+            this.genomes = nextGeneration(population, {
+                size: this.config.populationSize,
+                elites: this.config.elites,
+                mutationRate: this.mutationRate,
+                mutationSigma: this.mutationSigma,
+            });
         }
-        this.validation = new Validation(this.generation, Float64Array.from(bestIndividual.genome),
-            this.shape, this.config.rays, this.config.episodeSteps, this.config.difficulty);
-
-        this.genomes = nextGeneration(population, {
-            size: this.config.populationSize,
-            elites: this.config.elites,
-            mutationRate: this.mutationRate,
-            mutationSigma: this.mutationSigma,
-        });
         this.generation++;
         this.notify();
         this.startGeneration();
     }
 
-    endValidation() {
-        const { generation, genome, score, difficulty } = this.validation;
-        this.validation = null;
+    validate(genome) {
+        const generation = this.generation, difficulty = this.config.difficulty;
+        const seeds = Array.from({ length: VALIDATION_TRACKS }, (_, i) => hashSeed(VALIDATION_SEED, i));
+        this.whenDone(this.run(this.job({ type: "validation", seeds, genome, difficulty })), result => {
+            this.endValidation(generation, genome, result.score, difficulty);
+        });
+    }
+
+    endValidation(generation, genome, score, difficulty) {
         const entry = this.history.find(h => h.generation === generation);
         if (entry) entry.validation = score;
         const best = this.champions[difficulty];

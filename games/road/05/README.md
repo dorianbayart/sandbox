@@ -18,6 +18,8 @@ from scratch as a training tool.
   with the one they saw at the previous step, like a driver who sees the car in front grow:
   (previous − current distance) / max speed, from −1 to 1, 0 when nothing is seen. A short
   memory of the sight, besides the free memory neurons.
+- **Car or border**: each ray also tells what it hits, 1 for a car, 0 for the road
+  border or nothing. With the distance alone, both look the same.
 - **Cut-ins**: two inputs read the traffic indicators, like a driver who sees the car in
   front about to change lane: a traffic car in the next lane on the left (or right),
   alongside or up to 500 px ahead, signalling towards the AI's lane or already moving into
@@ -45,11 +47,19 @@ from scratch as a training tool.
   drives anywhere. It picks the champion, and it is the curve to compare trainings with.
   There is one champion per track difficulty (a score on easy tracks says nothing about
   hard ones); the display and `Export` show the one of the selected difficulty.
-- **Next generation**: the best ones are kept unchanged (elites), the others are
-  children of two parents picked by tournament (best of 3 at random), mixing their
-  parameters (uniform crossover), then mutated: a few parameters (*changes per child*, on
-  average) move by a gaussian step of *size*. The size starts big to explore, decreases
-  at each generation to fine-tune, and stops at a minimum so evolution never freezes.
+- **Next generation**, two learning methods to choose from:
+  - *Genetic algorithm*: the best ones are kept unchanged (elites), the others are
+    children of two parents picked by tournament (best of 3 at random), mixing their
+    parameters (uniform crossover), then mutated: a few parameters (*changes per child*,
+    on average) move by a gaussian step of *size*. The size starts big to explore,
+    decreases at each generation to fine-tune, and stops at a minimum so evolution never
+    freezes.
+  - *Evolution strategy* (OpenAI, 2017): one network, the mean (gold car), races with
+    variations of itself in pairs, mean + *variation size* × noise and mean − the same
+    noise. The mean then moves towards the variations that did well and away from those
+    that did badly (ranks, not raw distances), with the Adam optimizer and a step of
+    *learning rate*: an estimate of the gradient without backpropagation. Every try
+    counts, the bad ones too. The mean is the network validated.
 
 ## Things to try
 
@@ -60,6 +70,11 @@ from scratch as a training tool.
   population of 75 over many generations beat 300 over few (+27%); a mutation size that
   stays above 0.1 beat one that shrinks to 0.05 (+18%); a bigger network (`16, 8`) or more
   elites did not help. Together, about +60% over the previous defaults.
+- **Learning method** (default *evolution strategy*, variation size 0.1, learning rate 0.1):
+  on 4 seeds, with the same budget, it beat the genetic algorithm by about 2% on unseen
+  tracks and 9% in validation; learning rates of 0.2 or 0.3 did worse, variation sizes of
+  0.1 and 0.15 did best. Telling cars from the border (car or border input) gave +6% with
+  the genetic algorithm and +38% with the evolution strategy.
 - **Network size**: compare with `8, 6`, no hidden layer, `3`, `16` or `32, 32`, on the
   same seed. The chart keeps the validation of your previous trainings as dashed lines. On this task the
   small networks learn faster: every extra parameter makes the search space bigger.
@@ -93,8 +108,13 @@ from scratch as a training tool.
 
 - Fixed time step: one step = 1/60 s of simulation, whatever the screen refresh rate.
   ×1 is real time; ×10, ×100 and Max run more steps per frame (Max ≈ 100× real time). Hide the track at high speed: all the time then goes to training.
+- Track 1 of each generation is the race shown, at the chosen speed; the other tracks
+  run at full speed in Web Workers, one per processor core (minus one for the page), and
+  so does the validation. At ×1, a generation lasts one watched race; at Max, all the
+  cores work. Without workers (Node), the same jobs run in place (`js/jobs.js`).
 - The simulation (`js/road.js`, `traffic.js`, `car.js`, `network.js`, `genetics.js`,
-  `race.js`, `trainer.js`) does not touch the page: it can run headless in Node or a Web Worker.
+  `es.js`, `race.js`, `jobs.js`, `trainer.js`) does not touch the page: it runs headless in
+  Node and in the workers.
 - Winding road (sum of sines), 5 lanes, traffic generated row by row, denser with
   distance. Rows appear far ahead, and also enter from behind the start: a car slower
   than the traffic gets caught up and never ends up alone on an empty road. Each traffic car has its own speed (dark red = slow, light red = fast), sorted
@@ -116,22 +136,23 @@ from scratch as a training tool.
 
 ```json
 {
-  "format": "neural-race-brain", "version": 1, "physics": "lab05-9",
+  "format": "neural-race-brain", "version": 1, "physics": "lab05-10",
   "inputs": {
     "rays": 7, "sideRays": 8,
     "rayAngles": [-3.0543, -2.7925, -2.0944, -1.5708, -1.0472, -0.5256, -0.1618, ...],
     "rayLengths": [150, 100, 85, 70, 220, 384, 692, ...],
     "speed": true, "closingRays": [-0.1618, 0, 0.1618],
-    "cutIns": ["cut-in left", "cut-in right"], "memory": 2
+    "cutIns": ["cut-in left", "cut-in right"], "carType": true, "memory": 2
   },
   "outputs": ["throttle", "brake", "steering", "memory1", "memory2"], "activation": "tanh",
-  "shape": [23, 8, 8, 6, 5], "fitness": 9000, "validationDifficulty": "medium", "generation": 30,
+  "shape": [38, 8, 8, 6, 5], "fitness": 9000, "validationDifficulty": "medium", "generation": 30,
   "genome": [ ... ]
 }
 ```
 
 Ray angles are in radians from left to right, relative to the car. The inputs are the rays,
-the speed, the closing speeds of the `closingRays`, the two `cutIns`, then the `memory` values (the memory outputs of the previous step, 0 at the start).
+the speed, the closing speeds of the `closingRays`, the two `cutIns`, what each ray hits (`carType`:
+1 car, 0 border or nothing, same order as the rays), then the `memory` values (the memory outputs of the previous step, 0 at the start).
 `fitness` is the average distance on the validation tracks, of the difficulty
 `validationDifficulty`. The genome lists, layer by layer, the weights (`weights[out * inputs + in]`) then the
 biases. A brain only drives well in the simulation that trained it: `physics` changes
