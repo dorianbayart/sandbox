@@ -1,4 +1,5 @@
 // An AI car: sensors → network → throttle, brake, steering → physics → judged by the distance reached.
+// The middle rays also give how fast what they see gets closer, from one step to the next.
 // Two more inputs read the indicators of the traffic, like a driver who sees the car in front
 // about to change lane: is a car about to cut into its lane, from the left, from the right?
 // Memory: the network may have a few extra outputs, fed back as inputs at the next step. Nothing
@@ -17,7 +18,7 @@ export const RAY_NEAR = 220;                // Length of the outer rays of the f
 export const RAY_FAR = 880;                 // Length of the middle ray
 const RAY_CONCENTRATION = 1.7;              // > 1: rays closer together in the middle
 // Bump this when the physics, sensors or inputs change: brains are only valid in the simulation that trained them
-export const PHYSICS_VERSION = "lab05-8";
+export const PHYSICS_VERSION = "lab05-9";
 
 // Network outputs, then the memory outputs
 export const OUTPUTS = ["throttle", "brake", "steering"];
@@ -59,10 +60,21 @@ export function rayLayout(fanCount) {
 export const CUT_IN_INPUTS = ["cut-in left", "cut-in right"];
 const CUT_IN_RANGE = 500;
 
-// Network inputs: every ray, the speed, the two cut-in inputs, then the memory fed back from
-// the previous step
+// Closing speed, like a driver who sees the car in front grow: the middle rays of the fan
+// compare the distance they see now with the one they saw at the previous step (a short
+// memory of the sight). Value: (previous - current distance) / max speed, from -1 (moving
+// away fast) to 1 (closing fast); 0 when nothing is seen now or at the previous step.
+export const CLOSING_RAYS = 3;
+export function closingRays(fanCount) {
+    const n = Math.min(CLOSING_RAYS, fanCount);
+    const first = SIDE_RAY_ANGLES.length + Math.floor((fanCount - n) / 2);
+    return Array.from({ length: n }, (_, i) => first + i);
+}
+
+// Network inputs: every ray, the speed, the closing speeds, the two cut-in inputs, then the
+// memory fed back from the previous step
 export function inputCount(fanCount, memory = 0) {
-    return fanCount + 2 * SIDE_RAY_ANGLES.length + 1 + CUT_IN_INPUTS.length + memory;
+    return fanCount + 2 * SIDE_RAY_ANGLES.length + 1 + closingRays(fanCount).length + CUT_IN_INPUTS.length + memory;
 }
 
 // Network shape for these sensors, hidden layers and memory
@@ -102,7 +114,10 @@ export class Car {
         this.bestD = 0;           // Fitness: furthest distance reached
         this.lastProgress = 0;
         this.avgSpeed = MAX_SPEED; // Starts optimistic, so a new car has time to speed up
-        this.memoryStart = this.rayCount + 1 + CUT_IN_INPUTS.length;
+        this.closingRays = closingRays(fanCount);
+        this.seen = new Float64Array(this.rayCount).fill(NaN); // Distance seen by each ray at the previous step (NaN = nothing)
+        this.cutInStart = this.rayCount + 1 + this.closingRays.length;
+        this.memoryStart = this.cutInStart + CUT_IN_INPUTS.length;
         this.inputs = new Float64Array(this.memoryStart + this.memorySize);
         this.rayHits = new Float64Array(this.rayCount); // Hit fraction of each ray (1 = nothing seen)
         this.polygon = carPolygon(x, 0, 0, CAR_WIDTH, CAR_LENGTH);
@@ -195,7 +210,20 @@ export class Car {
             this.inputs[k] = 1 - hit;
         }
         this.inputs[this.rayCount] = this.speed / MAX_SPEED;
+        this.senseClosing();
         this.senseCutIns(road, near);
+    }
+
+    // Closing speed on the middle rays (see CLOSING_RAYS)
+    senseClosing() {
+        for (let i = 0; i < this.closingRays.length; i++) {
+            const k = this.closingRays[i];
+            const now = this.rayHits[k] < 1 ? this.rayHits[k] * this.rayLengths[k] : NaN;
+            const before = this.seen[k];
+            const closing = Number.isNaN(now) || Number.isNaN(before) ? 0 : (before - now) / MAX_SPEED;
+            this.inputs[this.rayCount + 1 + i] = Math.max(-1, Math.min(1, closing));
+            this.seen[k] = now;
+        }
     }
 
     // Traffic cars about to come into the AI's lane, from each side
@@ -215,8 +243,8 @@ export class Car {
             if (offset < 0) left = Math.max(left, closeness);
             else right = Math.max(right, closeness);
         }
-        this.inputs[this.rayCount + 1] = left;
-        this.inputs[this.rayCount + 2] = right;
+        this.inputs[this.cutInStart] = left;
+        this.inputs[this.cutInStart + 1] = right;
     }
 
     // Throttle and brake count from 0 to 1 (negative outputs = pedal released). Moving
