@@ -45,14 +45,14 @@ function readConfig() {
     return {
         hidden: parseHidden($("hidden").value),
         rays: Number($("rays").value),
-        memory: Number($("memory").value),
+        memory: Math.round(intField("memory", 0, 32)),
         populationSize,
         elites: Math.min(Math.round(intField("elites", 0, 20)), populationSize),
         changesPerChild: intField("changesPerChild", 0.5, 100),
         sigmaStart: intField("sigmaStart", 0.05, 3),
         sigmaDecay: intField("sigmaDecay", 0, 50) / 100,
         sigmaMin: intField("sigmaMin", 0, 3),
-        tracksPerGeneration: Number($("tracks").value),
+        tracksPerGeneration: Math.round(intField("tracks", 1, 100)),
         sameTracks: $("sameTracks").checked,
         episodeSteps: Math.round(intField("episodeSeconds", 10, 300) * STEPS_PER_SECOND),
         seed: Math.round(intField("seed", 1, 2 ** 31)),
@@ -65,7 +65,7 @@ function readConfig() {
 
 function updatePreview() {
     try {
-        const shape = networkShape(Number($("rays").value), parseHidden($("hidden").value), Number($("memory").value));
+        const shape = networkShape(Number($("rays").value), parseHidden($("hidden").value), Math.round(intField("memory", 0, 32)));
         const params = Network.paramCount(shape);
         $("shapePreview").textContent = shape.join("→");
         $("paramPreview").textContent = params;
@@ -419,7 +419,7 @@ $("settings").addEventListener("submit", event => {
 });
 $("hidden").addEventListener("input", updatePreview);
 $("rays").addEventListener("change", updatePreview);
-$("memory").addEventListener("change", updatePreview);
+$("memory").addEventListener("input", updatePreview);
 $("method").addEventListener("change", showMethodFields);
 for (const id of ["changesPerChild", "sigmaStart", "sigmaDecay", "sigmaMin"]) $(id).addEventListener("input", updatePreview);
 
