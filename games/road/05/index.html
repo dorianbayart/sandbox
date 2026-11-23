@@ -24,7 +24,7 @@
                 </label>
                 <label>Rays in front
                     <select id="rays">
-                        <option>7</option><option selected>9</option><option>11</option><option>13</option><option>15</option>
+                        <option selected>7</option><option>9</option><option>11</option><option>13</option><option>15</option>
                     </select>
                     <small>In front, one fan: long rays close together in the middle to see far ahead, short ones further apart on the sides. Plus 8 short rays: ±90° and ±120° for the blind spots (they only reach the next lane), ±160° and ±175° behind, to reverse safely. Traffic signals 2 to 3.5 s before changing lane
                         (sometimes for no reason) or taking an exit; two inputs read it: a car about to cut into the
@@ -45,13 +45,14 @@
                         <li><b>1 or 2</b>: enough for a trend or a state. Each one adds a few parameters.</li>
                     </ul>
                 </div>
-                <p class="note">Inputs: the rays, the speed, the two cut-ins, the memory. Outputs: throttle, brake
+                <p class="note">Inputs: the rays, the speed, the closing speed seen by the 3 middle rays (how fast what
+                    they see gets closer since the previous step), the two cut-ins, the memory. Outputs: throttle, brake
                     (stopped, holding it reverses), steering, then the memory.</p>
                 <p class="note">Shape <b id="shapePreview"></b> · <b id="paramPreview"></b> parameters</p>
 
                 <h2>Evolution</h2>
-                <label>Population <input id="population" type="number" min="10" max="300" value="300"></label>
-                <label>Elites kept unchanged <input id="elites" type="number" min="0" max="20" value="10"></label>
+                <label>Population <input id="population" type="number" min="10" max="300" value="75"></label>
+                <label>Elites kept unchanged <input id="elites" type="number" min="0" max="20" value="3"></label>
                 <label>Changes per child
                     <button class="help-toggle" type="button" aria-expanded="false" aria-controls="help-rate" title="What is it?">?</button>
                     <input id="changesPerChild" type="number" min="0.5" max="100" step="0.5" value="10">
@@ -72,8 +73,8 @@
                     <input id="sigmaStart" type="number" min="0.05" max="3" step="0.05" value="0.5">
                     <small>At the first generation, then decreasing.</small></label>
                 <div class="pair">
-                    <label>Decrease / gen (%) <input id="sigmaDecay" type="number" min="0" max="50" step="0.5" value="3"></label>
-                    <label>Minimum <input id="sigmaMin" type="number" min="0" max="3" step="0.01" value="0.05"></label>
+                    <label>Decrease / gen (%) <input id="sigmaDecay" type="number" min="0" max="50" step="0.5" value="1.5"></label>
+                    <label>Minimum <input id="sigmaMin" type="number" min="0" max="3" step="0.01" value="0.1"></label>
                 </div>
                 <small class="after-pair" id="sigmaPreview"></small>
                 <div id="help-size" class="help" hidden>
@@ -91,7 +92,7 @@
 
                 <h2>Evaluation</h2>
                 <label>Tracks per generation
-                    <select id="tracks"><option>1</option><option>2</option><option selected>3</option></select>
+                    <select id="tracks"><option>1</option><option>3</option><option>5</option><option selected>10</option></select>
                 </label>
                 <label class="check"><input id="sameTracks" type="checkbox"> Same tracks every generation</label>
                 <small>Checked: easier, but the networks may learn the track by heart instead of learning to drive.</small>
@@ -117,9 +118,9 @@
                 <label class="difficulty">Track
                     <select id="difficulty" title="Applies from the next race">
                         <option value="easy">Easy</option>
-                        <option value="medium" selected>Medium</option>
+                        <option value="medium">Medium</option>
                         <option value="hard">Hard</option>
-                        <option value="progressive">Progressive</option>
+                        <option value="progressive" selected>Progressive</option>
                     </select>
                 </label>
                 <div class="speeds" role="group" aria-label="Simulation speed">
@@ -150,7 +151,7 @@
             <h2>Fitness (distance reached)</h2>
             <canvas id="chart"></canvas>
             <small>Green: best of each generation, grey: average. White: validation, the best of the generation alone
-                on 3 fixed tracks never used for training: the honest score, which picks the champion (one per track
+                on 10 fixed tracks never used for training: the honest score, which picks the champion (one per track
                 difficulty: scores on different difficulties don't compare). Dashed: validation
                 of your previous trainings.</small>
             <ul id="runs" class="runs"></ul>

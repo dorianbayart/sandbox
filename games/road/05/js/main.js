@@ -1,7 +1,7 @@
 // Neural Lab: settings, fixed-step loop, display, history of trainings, export/import
 import { Trainer } from './trainer.js';
 import { Network } from './network.js';
-import { PHYSICS_VERSION, MAX_SPEED, OUTPUTS, CUT_IN_INPUTS, rayLayout, inputCount, networkShape } from './car.js';
+import { PHYSICS_VERSION, MAX_SPEED, OUTPUTS, CUT_IN_INPUTS, rayLayout, closingRays, inputCount, networkShape } from './car.js';
 import { drawTrack, drawNetwork, drawChart, zoomRange, RUN_COLORS } from './render.js';
 
 const $ = id => document.getElementById(id);
@@ -194,7 +194,7 @@ function render() {
     const { rays, memory } = trainer.config;
     const memoryLabels = Array.from({ length: memory }, (_, m) => `mem ${m + 1}`);
     const angles = Array.from(rayLayout(rays).angles, a => `${Math.round(a * 180 / Math.PI)}°`);
-    const inputLabels = angles.concat("speed", ["cut-in L", "cut-in R"], memoryLabels);
+    const inputLabels = angles.concat("speed", closingRays(rays).map(k => `Δ ${angles[k]}`), ["cut-in L", "cut-in R"], memoryLabels);
     drawNetwork($("network"), leader && leader.network, inputLabels, OUTPUTS.concat(memoryLabels));
     renderStats(leader);
 }
@@ -337,6 +337,7 @@ function exportChampion() {
             rayAngles: Array.from(layout.angles, a => +a.toFixed(4)),   // Radians, from left to right
             rayLengths: Array.from(layout.lengths, l => Math.round(l)), // Pixels
             speed: true,
+            closingRays: closingRays(trainer.config.rays).map(k => +layout.angles[k].toFixed(4)), // Closing speed seen by these rays (radians)
             cutIns: CUT_IN_INPUTS,                                      // Traffic about to come into the lane, from the left, from the right
             memory: trainer.config.memory,                              // Memory values fed back from the previous step
         },

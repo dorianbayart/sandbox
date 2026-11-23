@@ -8,9 +8,9 @@ import { Race } from './race.js';
 import { Network } from './network.js';
 import { nextGeneration, populationFrom } from './genetics.js';
 import { hashSeed } from './rng.js';
-import { networkShape, rayLayout, CUT_IN_INPUTS } from './car.js';
+import { networkShape, rayLayout, closingRays, CUT_IN_INPUTS } from './car.js';
 
-export const VALIDATION_TRACKS = 3;
+export const VALIDATION_TRACKS = 10;      // One car only: cheap, and a champion picked on 10 tracks owes little to luck
 const VALIDATION_SEED = 20261120;      // Same validation tracks for every training: scores compare
 const VALIDATION_STEPS_PER_TICK = 3;   // Runs alongside the next generation
 
@@ -80,9 +80,10 @@ export class Trainer {
         return this.champions[this.config.difficulty] || null;
     }
 
-    // Cut-in inputs (after the rays and the speed): their weights start at 0 (see Network.randomGenome)
+    // Cut-in inputs (after the rays, the speed and the closing speeds): their weights start at 0
+    // (see Network.randomGenome)
     cutInInputs() {
-        const first = rayLayout(this.config.rays).angles.length + 1;
+        const first = rayLayout(this.config.rays).angles.length + 1 + closingRays(this.config.rays).length;
         return CUT_IN_INPUTS.map((_, i) => first + i);
     }
 

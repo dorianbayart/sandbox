@@ -14,6 +14,10 @@ from scratch as a training tool.
   alongside or catching up while the AI slows down (they reach the far side of the next
   lane and no further: longer, they would mostly see the road border, which the fan
   already sees); ±160° (100 px) and ±175° (150 px) behind, to reverse safely.
+- **Closing speed**: the 3 middle rays of the fan also compare the distance they see now
+  with the one they saw at the previous step, like a driver who sees the car in front grow:
+  (previous − current distance) / max speed, from −1 to 1, 0 when nothing is seen. A short
+  memory of the sight, besides the free memory neurons.
 - **Cut-ins**: two inputs read the traffic indicators, like a driver who sees the car in
   front about to change lane: a traffic car in the next lane on the left (or right),
   alongside or up to 500 px ahead, signalling towards the AI's lane or already moving into
@@ -35,7 +39,7 @@ from scratch as a training tool.
   round a group of cars stays possible, and different driving styles can appear. The race
   has a fixed length, so a slow car already scores less.
 - **Fitness**: the distance reached, averaged over the tracks of the generation.
-- **Validation**: the best car of each generation also drives alone on 3 fixed tracks
+- **Validation**: the best car of each generation also drives alone on 10 fixed tracks
   never used for training (the same for every training). A car can be the best of its
   generation just because its track was easy; the validation score tells how well it
   drives anywhere. It picks the champion, and it is the curve to compare trainings with.
@@ -49,8 +53,14 @@ from scratch as a training tool.
 
 ## Things to try
 
-- **Network size** (default `8, 8, 6`, 9 rays in front, 2 memory neurons, population 300,
-  10 elites, 10 changes per child): compare with `8, 6`, no hidden layer, `3`, `16` or `32, 32`, on the
+- **Defaults** (`8, 8, 6`, 7 rays in front, 2 memory neurons, population 75, 3 elites, 10
+  changes per child, mutation size 0.5 decreasing by 1.5% per generation down to 0.1, 10
+  tracks per generation, progressive tracks): tuned by simulation at equal computing budget
+  (same number of car races), each champion tested on 20 unseen progressive tracks. A
+  population of 75 over many generations beat 300 over few (+27%); a mutation size that
+  stays above 0.1 beat one that shrinks to 0.05 (+18%); a bigger network (`16, 8`) or more
+  elites did not help. Together, about +60% over the previous defaults.
+- **Network size**: compare with `8, 6`, no hidden layer, `3`, `16` or `32, 32`, on the
   same seed. The chart keeps the validation of your previous trainings as dashed lines. On this task the
   small networks learn faster: every extra parameter makes the search space bigger.
 - **Same tracks every generation**: the fitness climbs more smoothly, but an exported
@@ -60,7 +70,7 @@ from scratch as a training tool.
   champion, import it with a small size (0.1) and no decrease.
 - **Population and elites**: bigger populations explore more but each generation takes
   longer; with 0 elites, the best brain can be lost.
-- **Track difficulty** (above the track): every road has two long, wide bends (waves of
+- **Track difficulty** (above the track, *progressive* by default): every road has two long, wide bends (waves of
   320 and 170 px over about 10,000 and 5,000 px) under its smaller curves; then *easy*
   (gentle curves), *medium*, *hard*
   (tight curves, twisty stretches, lanes from 46 to 66 px wide instead of 56) or
@@ -106,21 +116,22 @@ from scratch as a training tool.
 
 ```json
 {
-  "format": "neural-race-brain", "version": 1, "physics": "lab05-8",
+  "format": "neural-race-brain", "version": 1, "physics": "lab05-9",
   "inputs": {
-    "rays": 9, "sideRays": 8,
-    "rayAngles": [-3.0543, -2.7925, -2.0944, -1.5708, -1.0472, -0.6421, -0.3223, ...],
-    "rayLengths": [150, 100, 85, 70, 220, 319, 536, ...],
-    "speed": true, "cutIns": ["cut-in left", "cut-in right"], "memory": 2
+    "rays": 7, "sideRays": 8,
+    "rayAngles": [-3.0543, -2.7925, -2.0944, -1.5708, -1.0472, -0.5256, -0.1618, ...],
+    "rayLengths": [150, 100, 85, 70, 220, 384, 692, ...],
+    "speed": true, "closingRays": [-0.1618, 0, 0.1618],
+    "cutIns": ["cut-in left", "cut-in right"], "memory": 2
   },
   "outputs": ["throttle", "brake", "steering", "memory1", "memory2"], "activation": "tanh",
-  "shape": [22, 8, 8, 6, 5], "fitness": 9000, "validationDifficulty": "medium", "generation": 30,
+  "shape": [23, 8, 8, 6, 5], "fitness": 9000, "validationDifficulty": "medium", "generation": 30,
   "genome": [ ... ]
 }
 ```
 
 Ray angles are in radians from left to right, relative to the car. The inputs are the rays,
-the speed, the two `cutIns`, then the `memory` values (the memory outputs of the previous step, 0 at the start).
+the speed, the closing speeds of the `closingRays`, the two `cutIns`, then the `memory` values (the memory outputs of the previous step, 0 at the start).
 `fitness` is the average distance on the validation tracks, of the difficulty
 `validationDifficulty`. The genome lists, layer by layer, the weights (`weights[out * inputs + in]`) then the
 biases. A brain only drives well in the simulation that trained it: `physics` changes
