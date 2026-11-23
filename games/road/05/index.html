@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neural Lab · Neural Race</title>
-    <meta name="description" content="Watch a genetic algorithm train small neural networks to drive, and compare network sizes.">
+    <meta name="description" content="Watch small neural networks learn to drive by evolution (genetic algorithm or evolution strategy), and compare settings.">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <header class="top">
         <a class="back" href="../../../">← Sandbox</a>
         <h1>Neural Lab</h1>
-        <p>A genetic algorithm trains small neural networks to drive. Change the network size and compare.</p>
+        <p>Small neural networks learn to drive by evolution: a genetic algorithm or an evolution strategy. Change the settings and compare.</p>
     </header>
 
     <main class="layout">
@@ -51,7 +51,23 @@
                 <p class="note">Shape <b id="shapePreview"></b> · <b id="paramPreview"></b> parameters</p>
 
                 <h2>Evolution</h2>
+                <label>Learning method
+                    <button class="help-toggle" type="button" aria-expanded="false" aria-controls="help-method" title="What is it?">?</button>
+                    <select id="method">
+                        <option value="ga">Genetic algorithm</option>
+                        <option value="es" selected>Evolution strategy</option>
+                    </select>
+                </label>
+                <div id="help-method" class="help" hidden>
+                    <p><b>Genetic algorithm</b>: the best cars are kept, the others are replaced by children of good ones,
+                    with a few random changes. Only the good ones count.</p>
+                    <p><b>Evolution strategy</b>: one network, the mean (gold car), drives with variations of itself in pairs
+                    (+change and −change). After the races, the mean moves towards the variations that did well and away from
+                    those that did badly: an estimate of the direction to improve (the gradient). Every try counts, the bad
+                    ones too.</p>
+                </div>
                 <label>Population <input id="population" type="number" min="10" max="300" value="75"></label>
+                <div id="gaFields" hidden>
                 <label>Elites kept unchanged <input id="elites" type="number" min="0" max="20" value="3"></label>
                 <label>Changes per child
                     <button class="help-toggle" type="button" aria-expanded="false" aria-controls="help-rate" title="What is it?">?</button>
@@ -88,6 +104,16 @@
                             before the cars drive well; the minimum keeps it going.</li>
                         <li><b>Fine-tune a champion</b>: import it with a small size (0.1) and no decrease.</li>
                     </ul>
+                </div>
+
+                </div>
+                <div id="esFields">
+                    <div class="pair">
+                        <label>Variation size <input id="esSigma" type="number" min="0.005" max="1" step="0.005" value="0.1"></label>
+                        <label>Learning rate <input id="esLearningRate" type="number" min="0.001" max="1" step="0.001" value="0.1"></label>
+                    </div>
+                    <small class="after-pair">Variation size: how far each try moves away from the mean (on every parameter).
+                        Learning rate: how far the mean moves at each generation.</small>
                 </div>
 
                 <h2>Evaluation</h2>
