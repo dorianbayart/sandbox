@@ -32,9 +32,7 @@
                 </label>
                 <label>Memory neurons
                     <button class="help-toggle" type="button" aria-expanded="false" aria-controls="help-memory" title="What is it?">?</button>
-                    <select id="memory">
-                        <option>0</option><option>1</option><option selected>2</option><option>3</option>
-                    </select>
+                    <input id="memory" type="number" min="0" max="32" step="1" value="2">
                 </label>
                 <div id="help-memory" class="help" hidden>
                     <p>Extra outputs that come back as inputs at the next step: the network can keep something in
@@ -43,6 +41,7 @@
                     <ul>
                         <li><b>0</b>: the network only sees the present moment, like a photo.</li>
                         <li><b>1 or 2</b>: enough for a trend or a state. Each one adds a few parameters.</li>
+                        <li><b>More</b> (up to 32): more room to remember, but more parameters to search, so a slower learning.</li>
                     </ul>
                 </div>
                 <p class="note">Inputs: the rays, the speed, the closing speed seen by the 3 middle rays (how fast what
@@ -118,7 +117,7 @@
 
                 <h2>Evaluation</h2>
                 <label>Tracks per generation
-                    <select id="tracks"><option>1</option><option>3</option><option>5</option><option selected>10</option></select>
+                    <input id="tracks" type="number" min="1" max="100" step="1" value="10">
                 </label>
                 <label class="check"><input id="sameTracks" type="checkbox"> Same tracks every generation</label>
                 <small>Checked: easier, but the networks may learn the track by heart instead of learning to drive.</small>

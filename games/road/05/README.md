@@ -30,7 +30,7 @@ from scratch as a training tool.
   could not see the indicators at all (validation −15%).
 - **Outputs**: throttle, brake (stopped, holding the brake reverses; the throttle then
   brakes) and steering. The AIs are racers: no indicator of their own.
-- **Memory** (0 to 3 neurons): extra outputs fed back as inputs at the next step. Nothing
+- **Memory** (0 to 32 neurons, 2 by default): extra outputs fed back as inputs at the next step. Nothing
   tells the network what to keep there; evolution finds out (a trend, a state…).
 - **A race**: the whole population starts together on the same road with the same
   traffic (both generated from a seed), driving through each other. A car is out when
