@@ -188,10 +188,12 @@ section.links li a span, section.links .sub-link a span {
 
 section.socials ul {
   flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 section.socials li {
-  margin: 1.5rem;
+  margin: 1.5rem 0.5rem;
 }
 
 section.socials li a {
