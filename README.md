@@ -1,6 +1,6 @@
 # Sandbox
-> Testing different kind of things - technologies - libs.
-> Don't try this at home !
+> Games, tools and experiments that run in the browser.
+> Don't try this at home!
 
 
 Online live code is here: [https://dorianbayart.github.io/sandbox](https://dorianbayart.github.io/sandbox)  
@@ -57,12 +57,12 @@ Generate a QR code: [Qr](utils/qr)
 ### Emoji flags
 [![Emoji flags](assets/thumbs/emoji-flags.webp)](utils/emoji-flags)
 
-A tools to convert country codes into their emoji flag: [Emoji Flags](utils/emoji-flags)
+A tool to convert country codes into their emoji flag: [Emoji Flags](utils/emoji-flags)
 
 ### SVG Repo
 [![SVG Repo](assets/thumbs/svg-icons.webp)](utils/svg-icons)
 
-Fetch a JSON file and display few SVG images: [SVG Icons](utils/svg-icons)
+Fetch a JSON file and display a few SVG images: [SVG Icons](utils/svg-icons)
 
 ### Webcam
 [![Webcam](assets/thumbs/webcam.webp)](utils/webcam)
@@ -123,4 +123,4 @@ Link-in-Bio boilerplate: [Link-in-Bio](link-in-bio)
 ### Loader
 [![Loader](assets/thumbs/loader.webp)](utils/loader)
 
-Mini loader exemples: [Loader](utils/loader)
+Mini loader examples: [Loader](utils/loader)
