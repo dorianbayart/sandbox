@@ -3,21 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.description | default: site.description }}" />
-  <style>html{background:#0d1117}</style>
-  <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/pixelbasel" />
+  <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}" />
+  <link rel="preload" href="{{ '/assets/fonts/Pixelbasel.ttf' | relative_url }}" as="font" type="font/ttf" crossorigin />
   <link rel="stylesheet" href="{{ '/assets/css/sandbox.css' | relative_url }}" />
 </head>
-<body>
-  <main class="{{ page.layout | default: 'page' }}">
+<body class="{{ page.layout | default: 'default' }}">
+  <header class="wrap top">
+    <a class="logo" href="https://0xdba.dev/" aria-label="0xdba.dev"><span class="l up">0</span><span class="l">x</span><span class="acc"><span class="l up">d</span><span class="l">b</span><span class="l up">a</span></span><span class="l">.</span><span class="l up">d</span><span class="l">e</span><span class="l up">v</span></a>
+    <a class="src" href="https://github.com/dorianbayart/sandbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>Source on GitHub</a>
+  </header>
+
+  <main class="wrap">
+    {%- unless page.layout == 'home' %}
+    <a class="back" href="{{ '/' | relative_url }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Sandbox</a>
+    <article class="prose">
     {{ content }}
+    </article>
+    {%- else %}
+    {{ content }}
+    {%- endunless %}
   </main>
 
   <footer>
-    <a href="https://github.com/dorianbayart/sandbox">Source on GitHub</a>
-    <span>·</span>
-    <a href="https://0xdba.dev">0xdba.dev</a>
+    <div class="wrap">
+      <span>© 2026 - Dorian Bayart - 0xdba.dev</span>
+    </div>
   </footer>
 </body>
 </html>

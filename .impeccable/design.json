@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T02:05:54+00:00",
+  "title": "Design System: Sandbox",
+  "extensions": {
+    "family": {
+      "name": "0xdba.dev",
+      "designMd": "/opt/docker-compose/homepage/DESIGN.md",
+      "note": "Sandbox follows the family's tokens; its own additions are the sandbox-soft/deep roles, the hexagon mat, chips, project cards and prose."
+    },
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(97.6% 0.003 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262627",
+          "#444546",
+          "#656668",
+          "#88898b",
+          "#adaeaf",
+          "#d0d1d2",
+          "#eeeeef"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(20.9% 0.010 268.2)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#25262a",
+          "#43454a",
+          "#64666c",
+          "#87898f",
+          "#acaeb3",
+          "#cfd1d6",
+          "#edeef2"
+        ]
+      },
+      "pencil": {
+        "role": "neutral",
+        "displayName": "Pencil",
+        "canonical": "oklch(46.9% 0.021 261.3)",
+        "tonalRamp": [
+          "#080b10",
+          "#22272e",
+          "#40454f",
+          "#606672",
+          "#838a95",
+          "#a8aeb9",
+          "#ccd1db",
+          "#eaeff7"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(91.8% 0.008 260.7)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#434548",
+          "#64666a",
+          "#87898d",
+          "#acaeb2",
+          "#cfd1d4",
+          "#edeef1"
+        ]
+      },
+      "fern": {
+        "role": "primary",
+        "displayName": "Fern",
+        "canonical": "oklch(45.9% 0.101 157.0)",
+        "tonalRamp": [
+          "#001203",
+          "#003018",
+          "#115232",
+          "#2c764f",
+          "#569a73",
+          "#83be9a",
+          "#addfc0",
+          "#d0fbdf"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(18.6% 0.007 258.4)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#434548",
+          "#64666a",
+          "#87898d",
+          "#acaeb1",
+          "#cfd1d4",
+          "#edeef1"
+        ]
+      },
+      "graphite-raised": {
+        "role": "neutral",
+        "displayName": "Raised Graphite",
+        "canonical": "oklch(22.1% 0.009 255.6)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#24272a",
+          "#424549",
+          "#63666b",
+          "#86898e",
+          "#abaeb2",
+          "#ced1d5",
+          "#eceff2"
+        ]
+      },
+      "frost": {
+        "role": "neutral",
+        "displayName": "Frost",
+        "canonical": "oklch(94.8% 0.005 258.3)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#252628",
+          "#444547",
+          "#646669",
+          "#88898c",
+          "#acaeb0",
+          "#d0d1d3",
+          "#edeef0"
+        ]
+      },
+      "pewter": {
+        "role": "neutral",
+        "displayName": "Pewter",
+        "canonical": "oklch(73.3% 0.016 260.7)",
+        "tonalRamp": [
+          "#090b0f",
+          "#23272c",
+          "#41454c",
+          "#61666f",
+          "#848992",
+          "#a9aeb6",
+          "#cdd1d8",
+          "#ebeff5"
+        ]
+      },
+      "hairline-night": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "oklch(30.0% 0.012 258.4)",
+        "tonalRamp": [
+          "#090b0e",
+          "#24272b",
+          "#42454b",
+          "#62666d",
+          "#858990",
+          "#aaaeb4",
+          "#ced1d6",
+          "#eceff3"
+        ]
+      },
+      "fern-night": {
+        "role": "primary",
+        "displayName": "Night Fern",
+        "canonical": "oklch(73.0% 0.099 159.7)",
+        "tonalRamp": [
+          "#001104",
+          "#00301a",
+          "#0f5235",
+          "#2b7653",
+          "#549a76",
+          "#83bd9d",
+          "#addfc2",
+          "#d0fbe2"
+        ]
+      },
+      "sandbox-soft": {
+        "role": "secondary",
+        "displayName": "Powder Rose",
+        "canonical": "oklch(87.9% 0.051 359.6)",
+        "tonalRamp": [
+          "#15060b",
+          "#331e24",
+          "#553941",
+          "#785660",
+          "#9b7781",
+          "#bc9ba4",
+          "#dec0c8",
+          "#fee8ee"
+        ]
+      },
+      "sandbox-deep": {
+        "role": "secondary",
+        "displayName": "Wine Lees",
+        "canonical": "oklch(38.0% 0.084 359.3)",
+        "tonalRamp": [
+          "#1a030b",
+          "#3b1824",
+          "#5f3241",
+          "#854e60",
+          "#a96e81",
+          "#ca94a4",
+          "#eabac8",
+          "#ffe7ee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "logotype": {
+        "displayName": "Logotype",
+        "purpose": "0xdba.dev in Pixelbasel, top left on every page; 2rem on phones."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The Sandbox title on the home page."
+      },
+      "prose-title": {
+        "displayName": "Prose title",
+        "purpose": "h1 of a Markdown page."
+      },
+      "prose-heading": {
+        "displayName": "Prose heading",
+        "purpose": "h2 of a Markdown page."
+      },
+      "card-name": {
+        "displayName": "Card name",
+        "purpose": "Project names on cards; 1.0625rem on phones."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Tagline under the title, in pencil."
+      },
+      "prose-subheading": {
+        "displayName": "Prose subheading",
+        "purpose": "h3 of a Markdown page; h4 at 1rem."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text."
+      },
+      "prose-body": {
+        "displayName": "Prose body",
+        "purpose": "Markdown pages, at most 72ch."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Family chip labels; count in 400 tabular figures."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Card sentences, header and back links, prose tables."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Footer."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Family label on a card."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Inline code and code blocks."
+      }
+    },
+    "schemes": {
+      "light": {
+        "--ground": "#f6f7f9",
+        "--surface": "#ffffff",
+        "--ink": "#16181d",
+        "--muted": "#545b67",
+        "--line": "#e1e4e9",
+        "--accent": "#136840",
+        "--soft": "#f5cad6",
+        "--deep": "#652d41",
+        "--ring": "var(--deep)"
+      },
+      "dark": {
+        "--ground": "#111316",
+        "--surface": "#181b1f",
+        "--ink": "#eceef1",
+        "--muted": "#a3a9b3",
+        "--line": "#2a2e34",
+        "--accent": "#6dbb92",
+        "--soft": "#f5cad6",
+        "--deep": "#652d41",
+        "--ring": "var(--soft)"
+      }
+    },
+    "fontFaces": [
+      {
+        "family": "Pixelbasel",
+        "file": "assets/fonts/Pixelbasel.ttf",
+        "display": "block",
+        "preload": true,
+        "license": "OFL 1.1 (Reserved Font Name)"
+      },
+      {
+        "family": "Bricolage Grotesque",
+        "weight": 700,
+        "file": "assets/fonts/BricolageGrotesque-700-latin.woff2",
+        "display": "swap",
+        "license": "OFL 1.1"
+      },
+      {
+        "family": "Bricolage Fallback",
+        "weight": 700,
+        "src": "local Arial Bold",
+        "sizeAdjust": "96%"
+      },
+      {
+        "family": "Bricolage Fallback DV",
+        "weight": 700,
+        "src": "local DejaVu Sans Bold",
+        "sizeAdjust": "85%"
+      }
+    ],
+    "motif": {
+      "name": "hexagon-mat",
+      "value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='none' stroke='%23652d41' stroke-opacity='.16' stroke-width='2'%3E%3Cpath d='M22.8 19.5L15.0 24.0L7.2 19.5L7.2 10.5L15.0 6.0L22.8 10.5ZM52.8 49.5L45.0 54.0L37.2 49.5L37.2 40.5L45.0 36.0L52.8 40.5Z'/%3E%3C/g%3E%3Cg fill='%23652d41' fill-opacity='.16'%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='45' cy='45' r='2'/%3E%3C/g%3E%3C/svg%3E\")",
+      "size": "60px",
+      "color": "sandbox-deep at 16% (stroke 2, dots r=2)",
+      "purpose": "Empty-thumbnail mat on sandbox-soft, same in both schemes."
+    },
+    "focus": [
+      {
+        "name": "link",
+        "value": "outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px"
+      },
+      {
+        "name": "chip",
+        "value": "outline: 2px solid var(--accent); outline-offset: 2px"
+      },
+      {
+        "name": "card",
+        "value": "box-shadow ring 1px var(--ring) + outline: 2px solid var(--accent); outline-offset: 3px"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "hover-ring",
+        "value": "0 0 0 1px var(--ring)",
+        "purpose": "Doubles the card border into a 2px pink edge on hover and focus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "All transitions."
+      },
+      {
+        "name": "chip-colour",
+        "value": "0.2s",
+        "purpose": "Chip background, border and text."
+      },
+      {
+        "name": "card-state",
+        "value": "0.25s",
+        "purpose": "Card border, ring, name colour, night screenshot dimming."
+      },
+      {
+        "name": "screenshot-zoom",
+        "value": "transform scale(1.03) 0.5s",
+        "purpose": "Screenshot on card hover."
+      },
+      {
+        "name": "logo-glitch",
+        "value": "0.4s steps(1, end); translateY(±1/16em); colour swap until 75%",
+        "purpose": "Logotype on hover or focus, once; only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "No glitch, no transitions on chips, cards and screenshots, no zoom; hover states switch instantly."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "599px",
+        "purpose": "max-width: one column, cards as rows with a 112px screenshot column."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Family chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Radio buttons as pills, one per README family plus All; selected is deep with white label and soft count.",
+      "html": "<fieldset class=\"ds-chips\"><label class=\"ds-chip\"><input type=\"radio\" name=\"f\" checked> All <span class=\"ds-n\">22</span></label><label class=\"ds-chip\"><input type=\"radio\" name=\"f\"> Games <span class=\"ds-n\">6</span></label><label class=\"ds-chip\"><input type=\"radio\" name=\"f\"> Tools <span class=\"ds-n\">6</span></label></fieldset>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:1rem 0 0;border:0;border-top:1px solid var(--line)}.ds-chip{position:relative;display:inline-flex;align-items:center;gap:.5rem;min-height:40px;padding:.5rem 1rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.9375rem;font-weight:600;cursor:pointer;transition:background-color .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease)}.ds-chip input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.ds-n{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}.ds-chip:hover{border-color:var(--ink)}.ds-chip:has(:checked){background:var(--deep);border-color:var(--deep);color:#fff}.ds-chip:has(:checked) .ds-n{color:var(--soft)}.ds-chip:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}.ds-chip:active{border-color:var(--deep)}"
+    },
+    {
+      "name": "Project card",
+      "kind": "card",
+      "refersTo": "project-card",
+      "description": "Sheet with an unframed 16:10 screenshot, name, one sentence and the family label; the whole card is one link, hover rings it in the ring colour.",
+      "html": "<ul class=\"ds-grid\"><li class=\"ds-card\"><div class=\"ds-shot\"></div><div class=\"ds-body\"><h3><a href=\"#\">Neural Race</a></h3><p>Self-driving cars learn to overtake traffic on a winding road.</p><span class=\"ds-fam\">Experiments</span></div></li></ul>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-grid{list-style:none;margin:0;padding:0;max-width:280px}.ds-card{position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:16px;transition:border-color .25s var(--ease),box-shadow .25s var(--ease)}.ds-card:hover,.ds-card:has(a:focus-visible){border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}.ds-card:has(a:focus-visible){outline:2px solid var(--accent);outline-offset:3px}.ds-shot{aspect-ratio:16/10;border-bottom:1px solid var(--line);background:linear-gradient(#2f3a2f,#4a5a48)}.ds-body{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;padding:.875rem 1rem 1rem}.ds-card h3{margin:0;font-family:var(--display);font-size:1.1875rem;font-weight:700;line-height:1.15}.ds-card h3 a{color:inherit;text-decoration:none;transition:color .2s var(--ease)}.ds-card h3 a::after{content:'';position:absolute;inset:0}.ds-card h3 a:focus-visible{outline:none}.ds-card:hover h3 a{color:var(--ring)}.ds-card p{margin:0;font-size:.9375rem;color:var(--muted)}.ds-fam{margin-top:auto;padding:.125rem .5rem;border-radius:999px;background:var(--soft);color:var(--deep);font-size:.75rem;font-weight:600}.ds-card:active{border-color:var(--deep)}"
+    },
+    {
+      "name": "Empty thumbnail mat",
+      "kind": "custom",
+      "refersTo": "empty-thumbnail",
+      "description": "Soft pink with the Sandbox hexagon motif at 16% deep, 60px tile, for a card without a screenshot.",
+      "html": "<div class=\"ds-mat\" aria-hidden=\"true\"></div>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-mat{width:280px;aspect-ratio:16/10;border-radius:16px;border:1px solid var(--line);background:var(--soft) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='none' stroke='%23652d41' stroke-opacity='.16' stroke-width='2'%3E%3Cpath d='M22.8 19.5L15.0 24.0L7.2 19.5L7.2 10.5L15.0 6.0L22.8 10.5ZM52.8 49.5L45.0 54.0L37.2 49.5L37.2 40.5L45.0 36.0L52.8 40.5Z'/%3E%3C/g%3E%3Cg fill='%23652d41' fill-opacity='.16'%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='45' cy='45' r='2'/%3E%3C/g%3E%3C/svg%3E\") center/60px}"
+    },
+    {
+      "name": "Phone row card",
+      "kind": "card",
+      "refersTo": "project-card-phone",
+      "description": "Below 600px: the card as a row, screenshot as a 112px column on the left.",
+      "html": "<div class=\"ds-row\"><div class=\"ds-rshot\"></div><div class=\"ds-rbody\"><h3><a href=\"#\">Idle Empires</a></h3><p>A small idle strategy game.</p><span class=\"ds-fam\">Games</span></div></div>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-row{display:flex;max-width:360px;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:14px;transition:border-color .25s var(--ease)}.ds-row:hover{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}.ds-row:has(a:focus-visible){outline:2px solid var(--accent);outline-offset:3px}.ds-rshot{flex:none;width:112px;border-right:1px solid var(--line);background:var(--soft) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='none' stroke='%23652d41' stroke-opacity='.16' stroke-width='2'%3E%3Cpath d='M22.8 19.5L15.0 24.0L7.2 19.5L7.2 10.5L15.0 6.0L22.8 10.5ZM52.8 49.5L45.0 54.0L37.2 49.5L37.2 40.5L45.0 36.0L52.8 40.5Z'/%3E%3C/g%3E%3Cg fill='%23652d41' fill-opacity='.16'%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='45' cy='45' r='2'/%3E%3C/g%3E%3C/svg%3E\") center/60px}.ds-rbody{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.75rem .875rem .875rem}.ds-rbody h3{margin:0;font-family:var(--display);font-size:1.0625rem;line-height:1.15}.ds-rbody a{color:inherit;text-decoration:none}.ds-rbody a:focus-visible{outline:none}.ds-rbody p{margin:0;font-size:.875rem;color:var(--muted)}.ds-fam{margin-top:auto;padding:.125rem .5rem;border-radius:999px;background:var(--soft);color:var(--deep);font-size:.75rem;font-weight:600}.ds-row:active{border-color:var(--deep)}"
+    },
+    {
+      "name": "Logotype with glitch",
+      "kind": "nav",
+      "refersTo": "logotype",
+      "description": "0xdba.dev in Pixelbasel; on hover or focus the letters shift one font pixel and the colours swap once, stepped, only without reduced motion.",
+      "html": "<a class=\"ds-logo\" href=\"#\" aria-label=\"0xdba.dev\"><span class=\"l up\">0</span><span class=\"l\">x</span><span class=\"acc\"><span class=\"l up\">d</span><span class=\"l\">b</span><span class=\"l up\">a</span></span><span class=\"l\">.</span><span class=\"l up\">d</span><span class=\"l\">e</span><span class=\"l up\">v</span></a>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-logo{font-family:'Pixelbasel',ui-monospace,monospace;font-size:2.5rem;line-height:1;text-decoration:none;color:var(--ink);padding:.25rem 0}.ds-logo .acc{color:var(--accent)}.ds-logo .l{display:inline-block;--y:1}.ds-logo .up{--y:-1}.ds-logo:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}@media (prefers-reduced-motion:no-preference){.ds-logo:is(:hover,:focus-visible,:active) .l{animation:ds-g .4s steps(1,end)}.ds-logo:is(:hover,:focus-visible,:active)>.l{animation-name:ds-g,ds-gi}.ds-logo:is(:hover,:focus-visible,:active) .acc .l{animation-name:ds-g,ds-ga}}@keyframes ds-g{0%{transform:translateY(calc(var(--y)*.0625em))}25%{transform:translateY(calc(var(--y)*-.0625em))}50%,100%{transform:none}}@keyframes ds-gi{0%,50%{color:var(--accent)}75%,100%{color:inherit}}@keyframes ds-ga{0%,50%{color:var(--ink)}75%,100%{color:var(--accent)}}"
+    },
+    {
+      "name": "Quiet link",
+      "kind": "nav",
+      "refersTo": "quiet-link",
+      "description": "Source on GitHub and the back link: small pencil text with an 18px glyph, ink on hover.",
+      "html": "<a class=\"ds-q\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5M11 6l-6 6 6 6\"/></svg>Sandbox</a>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-q{display:inline-flex;align-items:center;gap:.375rem;padding:.5rem 0;font-size:.9375rem;color:var(--muted);text-decoration:none}.ds-q:hover,.ds-q:active{color:var(--ink)}.ds-q:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}"
+    },
+    {
+      "name": "Task-list checkboxes",
+      "kind": "input",
+      "refersTo": "task-checkbox",
+      "description": "Roadmap task items: a drawn 1rem box in place of the bullet; checked fills deep with a white tick (soft with a deep tick at night).",
+      "html": "<ul class=\"ds-tasks\"><li><input type=\"checkbox\" checked disabled> <strong>Map Generation:</strong> a basic map is randomly generated.</li><li><input type=\"checkbox\" disabled> <strong>Tower Placement:</strong> <em>(Not Planned)</em></li></ul>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-tasks{margin:0;padding-left:1.5rem;line-height:1.6}.ds-tasks li{list-style:none}.ds-tasks li+li{margin-top:.25rem}.ds-tasks input{appearance:none;width:1rem;height:1rem;margin:0 .5rem 0 -1.5rem;vertical-align:-.1875rem;border:1.5px solid var(--muted);border-radius:4px;background:var(--surface) center/.75rem no-repeat}.ds-tasks input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-tasks input:checked{border-color:var(--deep);background-color:var(--deep);background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6l4.5-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")}@media (prefers-color-scheme:dark){.ds-tasks input:checked{border-color:var(--soft);background-color:var(--soft);background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6l4.5-5' fill='none' stroke='%23652d41' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")}}"
+    },
+    {
+      "name": "Prose callout and code",
+      "kind": "custom",
+      "refersTo": "code-block",
+      "description": "Markdown blockquote and code block: sheet, hairline, 12px corners; links fern.",
+      "html": "<div class=\"ds-prose\"><blockquote><p>Work in progress: see the <a href=\"#\">roadmap</a>.</p></blockquote><pre><code>npm run dev</code></pre></div>",
+      "css": ":host{--ground:#f6f7f9;--surface:#fff;--ink:#16181d;--muted:#545b67;--line:#e1e4e9;--accent:#136840;--soft:#f5cad6;--deep:#652d41;--ring:var(--deep);--display:'Bricolage Grotesque','Bricolage Fallback',system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);font:400 1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink)}@media (prefers-color-scheme:dark){:host{--ground:#111316;--surface:#181b1f;--ink:#eceef1;--muted:#a3a9b3;--line:#2a2e34;--accent:#6dbb92;--ring:var(--soft)}}.ds-prose{max-width:72ch;line-height:1.6}.ds-prose blockquote{margin:0 0 1rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted)}.ds-prose blockquote p{margin:0}.ds-prose a{color:var(--accent);text-underline-offset:.2em}.ds-prose a:hover,.ds-prose a:active{color:var(--ink)}.ds-prose a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}.ds-prose pre{margin:0;padding:.875rem 1rem;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;font:.875em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Working Bench",
+    "overview": "Sandbox is a room of 0xdba.dev, and it follows that family's system (`/opt/docker-compose/homepage/DESIGN.md`) rather than inventing its own. Same paper and ink, same graphite at night, same fern for focus and inline links, the same Pixelbasel logotype with its glitch, Bricolage Grotesque 700 for titles and names, system sans for everything else. The light or dark scheme follows the device, with no toggle. What is Sandbox's own is its colour pair, the pink of its tile on 0xdba.dev, and the hexagons of its icon.\n\nThe home page is one bench with every experiment on it: a single grid of project cards that the visitor narrows by family with a row of chips, instead of separate shelves. The real screenshots are the content; they sit unframed at the top of each card, cropped from the top, and the page around them stays quiet. Markdown pages (project READMEs, roadmaps) use the same shell and a readable prose column.\n\nSandbox, like the family, refuses the dark developer-portfolio grid with a neon accent, the SaaS hero, and retro kitsch. Pixels enter only through the logotype and its one-pixel glitch.",
+    "keyCharacteristics": [
+      "Paper or graphite following the device, white or raised-graphite sheets, ink text, hairline borders.",
+      "Fern for keyboard focus, text selection and links inside text; Sandbox pink for selection state and hover.",
+      "One grid of cards, one row of family chips, filtering by CSS alone, the choice kept in the address.",
+      "Screenshots unframed at 16:10 on wide screens, a 112px column on phones.",
+      "Pixelbasel only for the logotype; Bricolage Grotesque 700 for the page title, card names and prose headings."
+    ],
+    "rules": [
+      {
+        "name": "The Two Pinks Rule",
+        "body": "Soft is a surface, deep is a state. Soft fills small passive areas (family label, empty-thumbnail mat); deep marks what is chosen or pointed at (selected chip, hover ring, checked task) in light mode, and soft takes that role at night, where deep would sink into graphite. Text on soft is deep; text on deep is white or soft.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Still Leads Rule",
+        "body": "Fern stays the family's interface colour: focus outlines, selection and in-text links are always fern, never pink. The pink never replaces focus.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Pixel Word Rule",
+        "body": "As in the family, the pixel font writes only the logotype.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hexagon Mat",
+        "body": "A card without a screenshot shows soft pink with the hexagons of the Sandbox icon: a 60px tile of two outlined hexagons with centre dots, deep at 16% opacity, the same in both schemes. It is tone on tone, never a second colour.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** follow the 0xdba.dev family system for every shared token: paper #f6f7f9, sheet #ffffff, ink #16181d, pencil #545b67, hairline #e1e4e9, fern #136840, and their night values.",
+      "**Do** keep fern for focus outlines (2px), selection and in-text links (The Green Still Leads Rule).",
+      "**Do** use soft #f5cad6 for passive pink surfaces and deep #652d41 for selected and hovered states, switching the ring to soft at night (The Two Pinks Rule).",
+      "**Do** show real screenshots unframed at 16:10, cropped from the top, and give a card without one the hexagon mat.",
+      "**Do** keep the README the single source: a new `## Family` gets a chip, a new `### Project` gets a card, without layout changes.",
+      "**Do** self-host every font file.",
+      "**Do** keep every move inside `prefers-reduced-motion: no-preference`."
+    ],
+    "donts": [
+      "**Don't** use the pixel font for anything but the logotype.",
+      "**Don't** put pink on a focus outline or an in-text link.",
+      "**Don't** spread the hovered card's drop shadow to other elements; the family is flat.",
+      "**Don't** add a small uppercase kicker above a title.",
+      "**Don't** turn the page into a dark portfolio grid with a neon accent, a SaaS hero, or retro kitsch (scanlines, neon, CRT effects).",
+      "**Don't** split the index back into separate shelves per family; one grid, filtered by chips."
+    ]
+  }
+}

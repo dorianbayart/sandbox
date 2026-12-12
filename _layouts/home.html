@@ -2,21 +2,107 @@
 layout: default
 ---
 {%- comment -%}
-  Turns the README into a card grid, without touching its Markdown:
-  each "## Section" becomes a section, each "### Project" below it becomes a card.
+  Turns the README into one grid of project cards, without touching its Markdown:
+  each "## Family" becomes a filter chip, each "### Project" below it becomes a card.
+  A card links to the first link of its project; the "…: [Name](url)" ending that
+  repeats this link is dropped from the sentence, other links are kept.
 {%- endcomment -%}
 {%- assign sections = content | split: '<h2' -%}
-<header class="intro">
-  {{ sections.first }}
-</header>
+{%- assign total = 0 -%}
 {%- for section in sections offset: 1 -%}
-  {%- assign cards = section | split: '<h3' %}
-<section>
-  <h2{{ cards.first }}
-  <div class="grid">
-    {%- for card in cards offset: 1 %}
-    <article class="card"><h3{{ card }}</article>
-    {%- endfor %}
+  {%- assign cards = section | split: '<h3' -%}
+  {%- assign total = total | plus: cards.size | minus: 1 -%}
+{%- endfor -%}
+<header class="intro">
+  <svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#b8406f"/><path d="M212 116h88M226 116v104L142 372c-12 24 4 44 28 44h172c24 0 40-20 28-44l-84-152V116" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M178 318h156" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/><circle cx="236" cy="366" r="14" fill="#fff"/><circle cx="286" cy="378" r="10" fill="#fff"/></svg>
+  <div>
+    {%- if sections.first contains '</blockquote>' %}
+    {{ sections.first | split: '</blockquote>' | first }}</blockquote>
+    {%- else %}
+    {{ sections.first }}
+    {%- endif %}
   </div>
-</section>
-{%- endfor %}
+</header>
+
+<div class="projects">
+  <fieldset class="chips">
+    <legend class="sr">Show</legend>
+    <label class="chip"><input type="radio" name="family" value="all" checked /> All <span class="n">{{ total }}</span></label>
+    {%- for section in sections offset: 1 -%}
+      {%- assign cards = section | split: '<h3' -%}
+      {%- assign fam_id = cards.first | split: 'id="' | last | split: '"' | first -%}
+      {%- assign fam_name = cards.first | split: '</h2>' | first | split: '>' | last %}
+    <label class="chip"><input type="radio" name="family" value="{{ fam_id }}" /> {{ fam_name }} <span class="n">{{ cards.size | minus: 1 }}</span></label>
+    {%- endfor %}
+  </fieldset>
+  <style>
+    {%- for section in sections offset: 1 -%}
+      {%- assign cards = section | split: '<h3' -%}
+      {%- assign fam_id = cards.first | split: 'id="' | last | split: '"' | first %}
+    .projects:has(input[value="{{ fam_id }}"]:checked) .card:not([data-family="{{ fam_id }}"]) { display: none; }
+    {%- endfor %}
+  </style>
+
+  <h2 class="sr">Projects</h2>
+  <ul class="grid" role="list">
+  {%- for section in sections offset: 1 -%}
+    {%- assign cards = section | split: '<h3' -%}
+    {%- assign fam_id = cards.first | split: 'id="' | last | split: '"' | first -%}
+    {%- assign fam_name = cards.first | split: '</h2>' | first | split: '>' | last -%}
+    {%- for card in cards offset: 1 -%}
+      {%- assign title = card | split: '</h3>' | first | split: '>' | last -%}
+      {%- assign rest = card | split: '</h3>' | last -%}
+      {%- assign hrefs = rest | split: 'href="' -%}
+      {%- assign href = hrefs[1] | split: '"' | first -%}
+      {%- assign dest = href | split: '/' | last -%}
+    <li class="card" data-family="{{ fam_id }}">
+      {%- if rest contains '<img ' -%}
+        {%- assign imgs = rest | split: '<img ' -%}
+        {%- assign img = imgs[1] | split: '/>' | first | split: 'alt="' | first %}
+      <div class="shot"><img {{ img }}alt="" loading="lazy" decoding="async" /></div>
+      {%- else %}
+      <div class="shot none" aria-hidden="true"></div>
+      {%- endif %}
+      <div class="body">
+        <h3><a href="{{ href }}">{{ title }}</a></h3>
+        {%- assign paras = rest | split: '<p>' -%}
+        {%- for p in paras -%}
+          {%- if p contains '</p>' -%}
+            {%- unless p contains '<img ' -%}
+              {%- assign text = p | split: '</p>' | first | strip -%}
+              {%- assign out = text -%}
+              {%- if text contains ': <a href="' -%}
+                {%- assign parts = text | split: ': <a href="' -%}
+                {%- assign link_dest = parts[1] | split: '"' | first | split: '/' | last -%}
+                {%- assign tail = parts[1] | split: '</a>' -%}
+                {%- if parts.size == 2 and link_dest == dest and tail.size == 1 -%}
+                  {%- assign out = parts[0] | append: '.' -%}
+                {%- endif -%}
+              {%- endif %}
+        <p>{{ out }}</p>
+            {%- endunless -%}
+          {%- endif -%}
+        {%- endfor %}
+        <span class="fam">{{ fam_name }}</span>
+      </div>
+    </li>
+    {%- endfor -%}
+  {%- endfor %}
+  </ul>
+</div>
+
+<script>
+  // Keeps the chosen family in the address (#games), so a filtered view can be shared.
+  (() => {
+    const radios = document.querySelectorAll('input[name="family"]');
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      for (const r of radios) if (r.value === (id || "all")) r.checked = true;
+    };
+    fromHash();
+    addEventListener("hashchange", fromHash);
+    for (const r of radios) r.addEventListener("change", () => {
+      history.replaceState(null, "", r.value === "all" ? location.pathname : "#" + r.value);
+    });
+  })();
+</script>
