@@ -10,23 +10,29 @@
 // Now and then, a driver also changes lane for no visible reason (a whim): a surprise for
 // an AI that does not read the indicators.
 import { mulberry32 } from './rng.js';
+import { CURVE_STEP } from './road.js';
 import { carPolygon, lerp } from './geometry.js';
-import { CAR_WIDTH, CAR_LENGTH, MAX_SPEED } from './car.js';
+import { CAR_WIDTH, CAR_LENGTH, MAX_SPEED, G, drivingSteps } from './car.js';
 
 export const TRAFFIC_MIN_SPEED = 1.5;   // 30% of the AI max speed
 export const TRAFFIC_MAX_SPEED = 3.5;   // 70%
 const AVERAGE_SPEED = (TRAFFIC_MIN_SPEED + TRAFFIC_MAX_SPEED) / 2;
-const FIRST_ROW = 350;
+// Clear start: no traffic on the first START_CLEAR px while the AIs speed up from standstill
+// (0 to 97 km/h takes about 9 s): the first row ahead is beyond it, and the traffic from
+// behind only enters after REAR_DELAY, when the AIs are far from the start
+const START_CLEAR = 400;
+const FIRST_ROW = START_CLEAR + CAR_LENGTH / 2;
 const REAR_FIRST_ROW = -400;            // Rows also enter from behind the start, out of sight:
                                         // a car slower than the traffic gets caught up, it never
                                         // ends up alone on an empty road
+const REAR_DELAY = 480;                 // Steps (8 s) before the first row enters from behind
 const SPAWN_AHEAD = 1200;               // New rows appear this far ahead of the fastest possible AI
-const DIFFICULTY_DISTANCE = 10000;      // Rows get denser and closer together up to this distance
+const DIFFICULTY_DISTANCE = 12000;      // Rows get denser and closer together up to this distance
 const MAX_BLOCKED = 3;                  // Max lanes taken by a new row (out of 5)
-const ROW_GAP_EASY = 320;
+const ROW_GAP_EASY = 420;
 const ROW_GAP_HARD = 200;
 
-const LOOK_AHEAD = 300;                 // How far a car looks for the car in front
+const LOOK_AHEAD = 300;                 // How far a car looks around before changing lane
 const FOLLOW_GAP = 25;                  // Bumper to bumper gap kept behind a slower car
 const OVERTAKE_GAP = 110;               // Closer than this behind a slower car: try to overtake
 const LANE_CHANGE_SLOPE = 0.4;          // Sideways speed / forward speed while changing lane (≈ 22°)
@@ -48,19 +54,30 @@ const DENSITY_WINDOW = 1000;            // px of road…
 const DENSITY_MAX = 6;                  // …holding more cars than this: the oldest car of an outer lane takes an exit
 const DENSITY_CHECK_EVERY = 60;         // Steps between two checks (1 s)
 const EXIT_FADE = [1.1, 2];             // Lanes beyond the border: fades out between these, then removed
-const ACCEL = 0.03;
-const DECEL = 0.12;
+// Speeding up and braking like real drivers: gently, harder only when needed
+const ACCEL = 0.2 * G;                  // Calm acceleration
+const BRAKING = 0.35 * G;               // Comfortable braking, used to plan: behind a slower car, before a bend
+const DECEL = 0.8 * G;                  // Hardest braking, when planning was not enough
+const FOLLOW_LOOK = 500;                // How far a car looks for the car in front, to brake in time
+// Bends: the traffic obeys the same grip as the AIs (speed² / radius within it). A driver
+// looks BEND_LOOK px ahead and slows down in time, braking comfortably (BRAKING)
+const BEND_LOOK = 600;
 
 export class Traffic {
-    constructor(road, seed) {
+    // maxSideways: the grip at rest, in px per step²; gripSpeedLoss: the share of it gone at
+    // top speed (see drivingSteps)
+    constructor(road, seed, maxSideways = drivingSteps().maxSideways, gripSpeedLoss = drivingSteps().gripSpeedLoss) {
         this.road = road;
+        this.maxSideways = maxSideways;
+        this.gripSpeedLoss = gripSpeedLoss;
         this.rand = mulberry32(seed);
         this.cars = [];          // Sorted by distance d, from the back to the front
         this.time = 0;
         // Next row of each stream, in the frame that moves at the average speed (a conveyor
         // belt): ahead of the start, and behind it
         this.front = { nextRow: FIRST_ROW, previousFree: null };
-        this.rear = { nextRow: REAR_FIRST_ROW, previousFree: null };
+        // Placed on the belt so that it reaches the rear line after REAR_DELAY
+        this.rear = { nextRow: REAR_FIRST_ROW - AVERAGE_SPEED * REAR_DELAY, previousFree: null };
         this.active = [];        // Traffic cars near the population, for the sensors and collisions
         this.centreLane = (road.laneCount - 1) / 2;
         this.exits = 0;          // Cars that took an exit, for statistics
@@ -143,10 +160,10 @@ export class Traffic {
         for (let j = i - 1; j >= 0 && d - this.cars[j].d < range; j--) yield this.cars[j];
     }
 
-    // The closest car ahead of cars[i] that overlaps one of its lanes, within LOOK_AHEAD
+    // The closest car ahead of cars[i] that overlaps one of its lanes, within FOLLOW_LOOK
     carAhead(i) {
         const car = this.cars[i];
-        for (let j = i + 1; j < this.cars.length && this.cars[j].d - car.d < LOOK_AHEAD; j++) {
+        for (let j = i + 1; j < this.cars.length && this.cars[j].d - car.d < FOLLOW_LOOK; j++) {
             const other = this.cars[j];
             if (Traffic.sameLane(other, car.lane) || Traffic.sameLane(other, car.targetLane)) return other;
         }
@@ -281,7 +298,10 @@ export class Traffic {
                 const side = sides.find(s => this.canChangeLane(i, s, gap));
                 if (side) this.announce(car, side, "overtake");
             }
-            if (gap < FOLLOW_GAP + 60) wanted = Math.min(wanted, ahead.speed + (gap - FOLLOW_GAP) * 0.05);
+            // No faster than a speed it can brake from (comfortably) to the speed of the car in
+            // front, FOLLOW_GAP behind it
+            wanted = Math.min(wanted, Math.sqrt(ahead.speed * ahead.speed + 2 * BRAKING * Math.max(0, gap - FOLLOW_GAP)));
+            if (gap < FOLLOW_GAP) wanted = Math.min(wanted, ahead.speed - 0.1);
         }
 
         // Overtaking done: back towards its own (outer) lane when there is room
@@ -335,6 +355,7 @@ export class Traffic {
             groupSpeed = Math.min(groupSpeed, this.cars[j].speed);
         }
         if (groupMask === ALL_LANES_BLOCKED_MASK) wanted = Math.min(wanted, groupSpeed);
+        wanted = Math.min(wanted, this.bendSpeed(car.d));
 
         wanted = Math.max(0, wanted);
         car.speed += Math.max(-DECEL, Math.min(ACCEL, wanted - car.speed));
@@ -359,6 +380,24 @@ export class Traffic {
         car.x = this.road.laneX(car.lane, car.d);
         car.y = -car.d;
         car.poly = null; // Computed only when needed
+    }
+
+    // Fastest speed at distance d that leaves time to slow down for the bends ahead
+    bendSpeed(d) {
+        if (!Number.isFinite(this.maxSideways)) return Infinity;
+        let speed = Infinity;
+        // Every point where the curvature is known, so that no sharp spot is missed
+        for (let i = Math.round(d / CURVE_STEP); i * CURVE_STEP <= d + BEND_LOOK; i++) {
+            const s = Math.max(0, i * CURVE_STEP - d);
+            const k = this.road.curvature(i * CURVE_STEP);
+            if (k <= 0) continue;
+            // Speed² the grip holds there: k v² = grip × (1 − loss × v / MAX_SPEED), solved for v
+            const b = this.maxSideways * this.gripSpeedLoss / MAX_SPEED;
+            const v = (Math.sqrt(b * b + 4 * k * this.maxSideways) - b) / (2 * k);
+            const inBend = v * v;
+            speed = Math.min(speed, Math.sqrt(inBend + 2 * BRAKING * s));
+        }
+        return speed;
     }
 
     // The traffic cars between dMin and dMax, for the sensors, collisions and display

@@ -26,28 +26,74 @@
                     <select id="rays">
                         <option selected>7</option><option>9</option><option>11</option><option>13</option><option>15</option>
                     </select>
-                    <small>In front, one fan: long rays close together in the middle to see far ahead, short ones further apart on the sides. Plus 8 short rays: ±90° and ±120° for the blind spots (they only reach the next lane), ±160° and ±175° behind, to reverse safely. Traffic signals 2 to 3.5 s before changing lane
+                    <small>In front, one fan of curved rays, like the paths the car would follow with the wheel held still: the middle
+                        one follows the car's current path (how far it can go without touching the wheel), the others bend more and
+                        more to each side (radii of about 1,800, 450 and 200 px with 7 rays) and they are shorter. The ray that goes
+                        furthest tells how much the road bends. Plus 8 short straight rays: ±90° and ±120° for the blind spots (they only reach the next lane), ±160° and ±175° behind, to reverse safely. Traffic signals 2 to 3.5 s before changing lane
                         (sometimes for no reason) or taking an exit; two inputs read it: a car about to cut into the
                         AI's lane from the left, from the right (1 alongside, 0 at 500 px or none).</small>
                 </label>
                 <label>Memory neurons
                     <button class="help-toggle" type="button" aria-expanded="false" aria-controls="help-memory" title="What is it?">?</button>
-                    <input id="memory" type="number" min="0" max="32" step="1" value="2">
+                    <input id="memory" type="number" min="0" max="32" step="1" value="0">
                 </label>
                 <div id="help-memory" class="help" hidden>
                     <p>Extra outputs that come back as inputs at the next step: the network can keep something in
                     mind from one step to the next. Nothing tells it what: evolution finds out, for example whether an
                     obstacle gets closer (a speed), that it is overtaking, or how long it has been braking.</p>
                     <ul>
-                        <li><b>0</b>: the network only sees the present moment, like a photo.</li>
+                        <li><b>0</b> (default): the network only sees the present moment, like a photo. Measured: with
+                            2, the trained AIs kept nothing from one second to the next; the memory served as a constant.</li>
                         <li><b>1 or 2</b>: enough for a trend or a state. Each one adds a few parameters.</li>
                         <li><b>More</b> (up to 32): more room to remember, but more parameters to search, so a slower learning.</li>
                     </ul>
                 </div>
                 <p class="note">Inputs: the rays, the speed, the closing speed seen by the 3 middle rays (how fast what
-                    they see gets closer since the previous step), the two cut-ins, the memory. Outputs: throttle, brake
-                    (stopped, holding it reverses), steering, then the memory.</p>
+                    they see gets closer since the previous step), the two cut-ins, what each ray hits (car or border),
+                    where the wheel and the pedals are and how fast the hands turn the wheel, what the driver feels (how hard the car turns and speeds up
+                    or brakes, in g, and how much the tyres slip), the memory. Outputs: where the network wants the throttle and the
+                    brake (stopped, holding it reverses), how fast it turns the wheel, then the memory. The wheel and the
+                    pedals move at a limited speed, like hands and feet.</p>
                 <p class="note">Shape <b id="shapePreview"></b> · <b id="paramPreview"></b> parameters</p>
+
+                <h2>Car</h2>
+                <label>Wheel, full left to full right (s)
+                    <input id="steeringTime" type="number" min="0" max="5" step="0.05" value="1">
+                    <small>As fast as the hands can turn the wheel: 1 s is about 900°/s with the wheel shown (2.5 turns
+                        from lock to lock), the quickest a driver turns it. The network says how fast it turns it, up to this,
+                        precise for small moves (its output squared: 0.5 gives a quarter of this speed).
+                        0 = instant: the network then says where the wheel is.</small>
+                </label>
+                <label>Hands, still to full speed (s)
+                    <input id="handTime" type="number" min="0" max="2" step="0.01" value="0.15">
+                    <small>The arms and the wheel have a mass: the hands take this long to reach their top speed, and as
+                        long to stop, so turning the wheel back the other way takes a moment. 0 = no mass.</small>
+                </label>
+                <label>Decision every (ms)
+                    <input id="decisionMs" type="number" min="0" max="1000" step="1" value="100">
+                    <small>Like a reaction time (a driver corrects 2 to 4 times a second): in between, the hands keep turning the wheel at the decided speed and the
+                        pedals keep moving towards the last decision. Rounded to the step of the simulation (1/60 s ≈ 17 ms).</small>
+                </label>
+                <label>Car response (s)
+                    <input id="responseTime" type="number" min="0" max="2" step="0.01" value="0.15">
+                    <small>Time the car takes to follow the wheel: the body must start to turn and the tyres take
+                        hold (about 2/3 of the way after this time). A quick back and forth of the wheel barely changes
+                        the course. 0 = it follows at once.</small>
+                </label>
+                <label>Grip (g)
+                    <input id="grip" type="number" min="0" max="5" step="0.05" value="1">
+                    <small>What the tyres hold (about 1 g for a road car), shared between braking or speeding up
+                        and turning. Asking for more turn than that, the car goes wide and loses speed: slow down
+                        before tight bends. The traffic obeys it too. 0 = no limit. Turning always costs a little
+                        speed (the tyres roll slightly askew), more for a jerky turn than for a smooth one.</small>
+                </label>
+                <div class="pair">
+                    <label>Grip lost at top speed (%) <input id="gripSpeedLoss" type="number" min="0" max="90" step="1" value="10"></label>
+                    <label>Grip lost when sliding (%) <input id="gripSlideLoss" type="number" min="0" max="90" step="1" value="20"></label>
+                </div>
+                <small class="after-pair">The faster the car, the less the tyres hold (less the slower). And once a tyre
+                    slides, it holds less: turning the wheel further past the limit makes the car turn less, not more
+                    (the full loss once the wheel asks twice the grip or more).</small>
 
                 <h2>Evolution</h2>
                 <label>Learning method
@@ -121,6 +167,15 @@
                 </label>
                 <label class="check"><input id="sameTracks" type="checkbox"> Same tracks every generation</label>
                 <small>Checked: easier, but the networks may learn the track by heart instead of learning to drive.</small>
+                <label>Cars per heat (race training)
+                    <input id="heatSize" type="number" min="1" max="10" step="1" value="5">
+                    <small>The AI first trains alone. Once it finishes at least 6 of its 10 validation tracks without
+                        a crash, every track is driven twice: alone (the race shown), and out of sight in heats of this size,
+                        one car behind the other on a grid. If it drops below, it goes back to training alone. The cars of a heat see each other. A crash does not put a
+                        car out: it waits 3 s, then starts again in the middle of the road. Each car knows its place
+                        (input "position"), and its score adds a bonus for the places it held all race long: leading
+                        from start to finish is worth 3,000 px more than being last. The score is the average of
+                        both. The validation is always alone. 1 = alone only.</small></label>
                 <label>Race length (s) <input id="episodeSeconds" type="number" min="10" max="300" value="60"></label>
                 <label>Seed <input id="seed" type="number" min="1" value="1">
                     <small>Same seed = same tracks: keep it to compare networks fairly.</small></label>
@@ -156,16 +211,33 @@
                 </div>
                 <button id="pause" type="button">Pause</button>
                 <label class="check"><input id="draw" type="checkbox" checked> Draw the track</label>
+                <button id="raceOpen" type="button" title="The training waits meanwhile">Race the AIs</button>
+            </div>
+            <div id="raceBar" class="toolbar race-bar" hidden>
+                <label class="inline">Cars <input id="raceCars" type="number" min="2" max="10" value="6"></label>
+                <label class="inline">Finish at <input id="raceFinish" type="number" min="1000" max="30000" step="500" value="8000"> px</label>
+                <label class="check"><input id="raceTraffic" type="checkbox" checked> Traffic</label>
+                <button id="raceNew" type="button" class="primary-inline">New race</button>
+                <label class="button">Add brains… <input id="raceImport" type="file" accept=".json,application/json" multiple hidden></label>
+                <button id="raceClose" type="button">Back to training</button>
+                <span id="raceMessage" class="race-message" role="status"></span>
             </div>
             <small class="toolbar-note">Track: easy = wide, gentle curves; hard = tight curves, twisty stretches and a
                 road that narrows and widens; progressive = easy, then medium from 3,000 px, hard from 8,000 px. It applies
                 from the next race, validation included. Zoom: mouse wheel or pinch, double-click to reset. Green car: the
-                champion, driving the same race to compare with the generation (it is not part of it).</small>
+                champion, driving the same race to compare with the generation (it is not part of it). Pink outline: the
+                followed car slides, it asks for more turn than the grip holds. Bottom left: its speed and its
+                steering wheel (1.25 turns at full lock, as in a road car; pink rim when it slides).
+                <b>Race the AIs</b>: the champions of your trainings (same simulation), the brains you add, then cars of
+                the current generation to fill the grid, start one behind the other to a finish line. Here they see each
+                other, and two AIs that touch are both out. Click a line of the ranking to follow that car.</small>
             <div class="track-wrap">
                 <canvas id="track"></canvas>
                 <p id="hiddenTrack" class="overlay" hidden>Track hidden: all the time goes to training</p>
+                <p id="raceOver" class="race-over" role="status" hidden></p>
             </div>
             <dl id="stats" class="stats"></dl>
+            <ol id="ranking" class="ranking" hidden></ol>
         </section>
 
         <aside class="panel">
@@ -176,7 +248,7 @@
             <h2>Fitness (distance reached)</h2>
             <canvas id="chart"></canvas>
             <small>Green: best of each generation, grey: average. White: validation, the best of the generation alone
-                on 10 fixed tracks never used for training: the honest score, which picks the champion (one per track
+                on 10 fixed tracks never used for training, out at the first crash: the honest score, which picks the champion (one per track
                 difficulty: scores on different difficulties don't compare). Dashed: validation
                 of your previous trainings.</small>
             <ul id="runs" class="runs"></ul>

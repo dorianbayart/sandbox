@@ -10,6 +10,7 @@ import { smoothstep } from './geometry.js';
 export const LANE_COUNT = 5;
 export const LANE_WIDTH = 56;          // Normal lane width; "hard" roads vary around it
 export const SEGMENT = 30;             // Border segment length used by sensors
+export const CURVE_STEP = 20;          // Resolution of Road.curvature
 const SEGMENT_OFFSET = 64;             // Segments behind the start (rays looking back) are cached too
 const STRAIGHT_START = 1500;           // Curves fade in over this distance
 const TAU = Math.PI * 2;
@@ -92,6 +93,7 @@ export class Road {
             this.single = shape(this.difficulty);
         }
         this.segments = [];        // Border segments, computed once per road (index i + SEGMENT_OFFSET)
+        this.curvatures = new Map(); // Curvature every CURVE_STEP px, computed when first needed
     }
 
     centerX(d) {
@@ -116,6 +118,20 @@ export class Road {
 
     halfWidth(d) {
         return this.laneCount * this.laneWidth(d) / 2;
+    }
+
+    // How much the road bends at distance d: 1 / radius of the bend (0 = straight)
+    curvature(d) {
+        const i = Math.round(d / CURVE_STEP);
+        let k = this.curvatures.get(i);
+        if (k === undefined) {
+            const at = i * CURVE_STEP, h = CURVE_STEP;
+            const a = this.centerX(at - h), b = this.centerX(at), c = this.centerX(at + h);
+            const slope = (c - a) / (2 * h);
+            k = Math.abs(a - 2 * b + c) / (h * h) / (1 + slope * slope) ** 1.5;
+            this.curvatures.set(i, k);
+        }
+        return k;
     }
 
     // Heading a car needs to follow the road at distance d
