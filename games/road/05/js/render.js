@@ -1,6 +1,6 @@
 // Drawing: the track, the network of the followed car, the fitness chart
 import { TRAFFIC_MIN_SPEED, TRAFFIC_MAX_SPEED } from './traffic.js';
-import { CAR_WIDTH, CAR_LENGTH } from './car.js';
+import { CAR_WIDTH, CAR_LENGTH, PX_PER_METRE, STEPS_PER_SECOND, arcPieces } from './car.js';
 import { carPolygon } from './geometry.js';
 
 export const RUN_COLORS = ["#f59e0b", "#a78bfa", "#f472b6", "#38bdf8", "#fb7185", "#facc15", "#2dd4bf", "#c084fc"];
@@ -116,6 +116,22 @@ export function drawTrack(canvas, trainer, followed, zoom, raceLimit) {
     }
     ctx.setLineDash([]);
 
+    // Finish line of a race between AIs: a chequered band across the road
+    if (trainer.finish) {
+        const d = trainer.finish, centre = road.centerX(d), half = road.halfWidth(d), size = 14;
+        const angle = road.heading(d);
+        ctx.save();
+        ctx.translate(centre, -d);
+        ctx.rotate(angle);
+        for (let i = 0; i * size < 2 * half; i++) {
+            for (let row = 0; row < 2; row++) {
+                ctx.fillStyle = (i + row) % 2 ? "#0d1117" : "#e6edf3";
+                ctx.fillRect(-half + i * size, -row * size, Math.min(size, 2 * half - i * size), size);
+            }
+        }
+        ctx.restore();
+    }
+
     // Traffic: dark red for the slow cars, light red for the fast ones. Every car in view,
     // not only those near the AIs
     const dots = zoom < DOT_ZOOM;
@@ -133,11 +149,20 @@ export function drawTrack(canvas, trainer, followed, zoom, raceLimit) {
     }
     ctx.globalAlpha = 1;
 
-    // Population: faded, elites (unchanged best of the previous generation) in gold
+    // Population: faded, elites (unchanged best of the previous generation) in gold. In a race
+    // between AIs, each car has its colour, and the cars out stay faded where they stopped
     for (const car of trainer.cars) {
-        if (!car.alive || car === followed) continue;
-        ctx.globalAlpha = car.isElite ? 0.8 : (dots ? 0.5 : 0.3);
-        ctx.fillStyle = car.isElite ? "#facc15" : "#60a5fa";
+        if (car === followed) continue;
+        if (car.color) {
+            ctx.globalAlpha = car.alive ? 1 : 0.25;
+            ctx.fillStyle = car.color;
+        } else {
+            if (!car.alive) continue;
+            // Race training: the rivals of the followed car (its heat) stand out
+            const rival = followed && followed.heat && followed.heat.includes(car);
+            ctx.globalAlpha = car.isElite || rival ? 0.85 : (dots ? 0.5 : 0.3);
+            ctx.fillStyle = car.isElite ? "#facc15" : rival ? "#bfdbfe" : "#60a5fa";
+        }
         if (dots) fillDot(ctx, car.x, car.y, 2.5 * px);
         else fillPolygon(ctx, car.polygon);
     }
@@ -162,16 +187,16 @@ export function drawTrack(canvas, trainer, followed, zoom, raceLimit) {
         // Its rays: yellow up to what they hit
         ctx.lineWidth = 1.5 * px;
         for (let k = 0; k < followed.rayCount; k++) {
-            const a = followed.rayAngle(k);
             const len = followed.rayLength(k) * followed.rayHits[k];
+            const pieces = arcPieces(followed.rayCurvature(k), len);
             ctx.strokeStyle = followed.rayHits[k] < 1 ? "#fde047" : "rgba(253, 224, 71, 0.35)";
             ctx.beginPath();
             ctx.moveTo(followed.x, followed.y);
-            ctx.lineTo(followed.x + Math.sin(a) * len, followed.y - Math.cos(a) * len);
+            for (let piece = 1; piece <= pieces; piece++) ctx.lineTo(...followed.rayPoint(k, len * piece / pieces));
             ctx.stroke();
         }
-        ctx.fillStyle = followed.alive ? "#2563eb" : "#6b7280";
-        ctx.strokeStyle = "#e6edf3";
+        ctx.fillStyle = followed.alive ? followed.color || "#2563eb" : "#6b7280";
+        ctx.strokeStyle = followed.alive && followed.sliding ? "#f472b6" : "#e6edf3"; // Pink: beyond the grip, it goes wide
         ctx.lineWidth = 1.5 * px;
         if (dots) {
             ctx.beginPath();
@@ -198,7 +223,77 @@ export function drawTrack(canvas, trainer, followed, zoom, raceLimit) {
         }
         ctx.globalAlpha = 1;
     }
+    // Race between AIs: the position of each car, written on it
+    if (!dots && trainer.cars.some(car => car.rank)) {
+        ctx.font = `bold ${Math.max(14, 11 * px)}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (const car of trainer.cars) {
+            if (!car.rank || !car.alive || car.distance < dBottom - 50 || car.distance > dTop + 50) continue;
+            ctx.lineWidth = Math.max(3, 2 * px);
+            ctx.strokeStyle = "#0d1117";
+            ctx.strokeText(String(car.rank), car.x, car.y);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(String(car.rank), car.x, car.y);
+        }
+        ctx.textAlign = "start";
+    }
     ctx.restore();
+    if (followed) drawDashboard(ctx, height, followed);
+}
+
+// Steering wheel turn at full lock: 1.25 turns, a road car's ratio (about 15:1 for 30° of front wheels)
+const WHEEL_LOCK_TURN = 450 * Math.PI / 180;
+
+// The followed car's speed and steering wheel, bottom left of the track
+function drawDashboard(ctx, height, car) {
+    const r = 30, pad = 12, w = 2 * r + 112, h = 2 * r + 24;
+    const x0 = pad, y0 = height - pad - h;
+    ctx.fillStyle = "rgba(13, 17, 23, 0.72)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x0, y0, w, h, 10); else ctx.rect(x0, y0, w, h);
+    ctx.fill();
+
+    // Wheel: pink rim when the front slides (beyond the grip), orange mark at the top
+    const cx = x0 + 12 + r, cy = y0 + h / 2;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(car.steering * WHEEL_LOCK_TURN);
+    ctx.strokeStyle = car.alive && car.sliding ? "#f472b6" : "#e6edf3";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (const a of [Math.PI, 0, Math.PI / 2]) {     // Spokes: left, right, bottom
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#e6edf3";
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 3, -Math.PI / 2 - 0.18, -Math.PI / 2 + 0.18);
+    ctx.stroke();
+    ctx.restore();
+
+    // Speed, in km/h
+    const kmh = Math.abs(car.speed) * STEPS_PER_SECOND / PX_PER_METRE * 3.6;
+    const right = x0 + w - 12;
+    ctx.fillStyle = car.alive ? "#e6edf3" : "#6b7280";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "bold 40px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText(String(Math.round(kmh)), right, cy + 10);
+    ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillStyle = "#9ca3af";
+    ctx.fillText(car.speed < 0 ? "km/h · reverse" : "km/h", right, cy + 26);
+    ctx.textAlign = "start";
 }
 
 // ---------- Network ----------
