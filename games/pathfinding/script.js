@@ -1,306 +1,681 @@
-'use script'
+'use strict'
 
-const canvasFront = document.createElement("canvas")
-canvasFront.style = "z-index: -1"
+// Settings (sizes in CSS pixels)
+const CELL_SIZE = 8
+const SPAWN_RATE = 30                 // new blobs per second, all the time: they pile up when few are caught
+const BLOB_LIMIT = 0.25               // safety: at most this share of the free cells holds a blob
+const BLOB_SPEED = 30                 // cells per second
+const FIELD_INTERVAL = 50             // ms, minimum delay between two distance-field updates
+const RING_RADIUS = 25
+const CATCH_DISTANCE = (RING_RADIUS - 3) / CELL_SIZE // in cells: a blob this close to the target is caught
+const BURST_DURATION = 450            // ms
+const AUTO_AFTER = 5000               // ms without moving the mouse before the target wanders by itself
+const AUTO_SPEED = 160                // speed of the wandering target
+const COUNTERS_INTERVAL = 100         // ms between two updates of the counters
+const EPSILON = 1e-4
+
+// Maze: rooms of (MAZE_ROOM - 1) free cells, separated by walls one cell thick
+const MAZE_ROOM = 6
+const MAZE_LOOPS = 0.15               // share of walls opened on top of the perfect maze, to make loops
+const WALL_STEP = 60                  // ms to add or remove one cell of wall
+const WALL_PAUSE = 400                // ms between two wall changes
+const WALL_PATIENCE = 2000            // ms a growing wall waits for a blob in its way, before it gives up
+
+// Grid: share of the distance colour that shows through
+const GRID_LINE = 0.35
+const GRID_FILL = 0.06
+
+// Distance colours: one smooth ramp from the cursor (NEAR_HUE) to the farthest cell (FAR_HUE)
+const NEAR_HUE = 335
+const FAR_HUE = 200
+
+// Light and dark themes, after the system setting
+const THEMES = {
+  light: { veil: [255, 255, 255], wall: [47, 52, 59], ring: '#16181d', saturation: 0.75, lightness: 0.5 },
+  dark: { veil: [17, 19, 22], wall: [120, 126, 136], ring: '#eceef1', saturation: 0.7, lightness: 0.62 },
+}
+const darkScheme = window.matchMedia('(prefers-color-scheme: dark)')
+let theme = darkScheme.matches ? THEMES.dark : THEMES.light
+
+// The 8 neighbours of a cell: offsets and cost of the step
+const NX = [-1, 1, 0, 0, -1, 1, -1, 1]
+const NY = [0, 0, -1, 1, -1, -1, 1, 1]
+const NCOST = [1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2]
+
+const canvasFront = document.createElement('canvas')
 const ctxFront = canvasFront.getContext('2d')
 
-const canvasBack = document.createElement("canvas")
-canvasBack.style = "z-index: -2"
+const canvasBack = document.createElement('canvas')
 const ctxBack = canvasBack.getContext('2d')
 
-var devicePixelRatio = 1, elapsed = elapsedForBackground = Date.now() - 100, lastMapUpdate = 0
+const aliveOutput = document.getElementById('alive')
+const caughtOutput = document.getElementById('caught')
 
-var mouse = {
-  x: 40,
-  y: 40
+// The distance field, one pixel per cell, scaled up onto the background
+const fieldCanvas = document.createElement('canvas')
+const fieldCtx = fieldCanvas.getContext('2d')
+let fieldImage = null
+let gridPattern = null
+
+// The walls, one pixel per cell, drawn over the grid
+const wallCanvas = document.createElement('canvas')
+const wallCtx = wallCanvas.getContext('2d')
+let wallImage = null
+
+const hslToRgb = (h, s, l) => {
+  const f = n => {
+    const k = (n + h / 30) % 12
+    return Math.round((l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255)
+  }
+  return [f(0), f(8), f(4)]
 }
 
-var map = [], visited = [], toVisit = [], blobs = []
-const maxBlobs = 100, cellSize = 8
+// Distance ramp: 256 RGB steps, rebuilt with the theme
+const RAMP_RGB = new Uint8Array(256 * 3)
+const buildRamp = () => {
+  for (let i = 0; i < 256; i++) {
+    RAMP_RGB.set(hslToRgb(NEAR_HUE + (FAR_HUE - NEAR_HUE) * i / 255, theme.saturation, theme.lightness), i * 3)
+  }
+}
+buildRamp()
 
-function Cell (x, y) {
-  this.x = x
-  this.y = y
-  this.weight = -1
+// Grid state
+let dpr = 1, cellPx = CELL_SIZE, cols = 0, rows = 0
+let dist = new Float32Array(0)     // distance from each cell to the target, in cells
+let wall = new Uint8Array(0)       // 1 on a wall
+let occupied = new Uint8Array(0)   // 1 when a blob stands on the cell or is moving into it
+let done = new Uint8Array(0)       // Dijkstra: cell already settled
+let heapCells = new Int32Array(0)  // Dijkstra: priority queue (binary heap)
+let heapKeys = new Float32Array(0)
+let targetCell = -1, lastFieldUpdate = -Infinity, fieldDirty = false
 
-  this.updatePath = (weight) => {
-    this.weight = weight
-    if(visited[this.x]) visited[this.x][this.y] = true
-    else return
+// Maze state: rooms, the wall segments between them, and the change in progress
+let roomCols = 0, roomRows = 0
+let segments = []                  // { rooms: [a, b], cells, pillars, open }
+let roomSegments = []              // room index → its segments
+let pillarSegments = new Map()     // pillar cell → the segments that touch it
+let change = null, nextChangeAt = 0, closeNext = true
 
-    if(this.x > 0 && !visited[this.x-1][this.y]) {
-      toVisit.push({ x: this.x-1, y: this.y, w: this.weight+1 })
-      visited[this.x-1][this.y] = true
-    }
-    if(this.x < map.length - 1 && !visited[this.x+1][this.y]) {
-      toVisit.push({ x: this.x+1, y: this.y, w: this.weight+1 })
-      visited[this.x+1][this.y] = true
-    }
-    if(this.y > 0 && !visited[this.x][this.y-1]) {
-      toVisit.push({ x: this.x, y: this.y-1, w: this.weight+1 })
-      visited[this.x][this.y-1] = true
-    }
-    if(this.y < map[0].length - 1 && !visited[this.x][this.y+1]) {
-      toVisit.push({ x: this.x, y: this.y+1, w: this.weight+1 })
-      visited[this.x][this.y+1] = true
-    }
+// Animation state
+const mouse = { x: 40, y: 40 } // device pixels
+let blobs = [], bursts = []
+let caught = 0, ringPulse = 0
+let lastFrame = 0, spawnBudget = 0, lastCounters = -Infinity
+let freeCells = 0
 
-    if(this.x > 0 && this.y > 0 && !visited[this.x-1][this.y-1]) {
-      toVisit.push({ x: this.x-1, y: this.y-1, w: this.weight+1.42 })
-      visited[this.x-1][this.y-1] = true
+// Who moves the target: the mouse, or the target itself when the mouse is idle, away or absent (touch screens)
+let mouseInside = false, lastMouseMove = -Infinity, waypoint = null
+
+const cellX = cell => cell % cols
+const cellY = cell => Math.floor(cell / cols)
+
+// Device pixels → cell index, or -1 when outside the grid
+const cellAt = (x, y) => {
+  const cx = Math.floor(x / cellPx), cy = Math.floor(y / cellPx)
+  return cx >= 0 && cx < cols && cy >= 0 && cy < rows ? cy * cols + cx : -1
+}
+
+const moveTargetRandomly = () => {
+  mouse.x = Math.floor(Math.random() * canvasBack.width)
+  mouse.y = Math.floor(Math.random() * canvasBack.height)
+}
+
+// A diagonal step may not squeeze between two walls touching by a corner, nor graze a wall
+const cutsCorner = (x, y, k) => k >= 4 && (wall[y * cols + x + NX[k]] || wall[(y + NY[k]) * cols + x])
+
+// Dijkstra from the target cell: fills `dist` with the shortest distance to it, around the walls
+const computeField = (source) => {
+  dist.fill(Infinity)
+  done.fill(0)
+  dist[source] = 0
+  heapCells[0] = source
+  heapKeys[0] = 0
+  let size = 1
+
+  while (size > 0) {
+    // Pop the closest cell
+    const cell = heapCells[0], key = heapKeys[0]
+    size--
+    if (size > 0) {
+      const lastCell = heapCells[size], lastKey = heapKeys[size]
+      let i = 0
+      for (;;) {
+        let child = 2 * i + 1
+        if (child >= size) break
+        if (child + 1 < size && heapKeys[child + 1] < heapKeys[child]) child++
+        if (heapKeys[child] >= lastKey) break
+        heapCells[i] = heapCells[child]
+        heapKeys[i] = heapKeys[child]
+        i = child
+      }
+      heapCells[i] = lastCell
+      heapKeys[i] = lastKey
     }
-    if(this.x > 0 && this.y < map[0].length - 1 && !visited[this.x-1][this.y+1]) {
-      toVisit.push({ x: this.x-1, y: this.y+1, w: this.weight+1.42 })
-      visited[this.x-1][this.y+1] = true
-    }
-    if(this.x < map.length - 1 && this.y < map[0].length - 1 && !visited[this.x+1][this.y+1]) {
-      toVisit.push({ x: this.x+1, y: this.y+1, w: this.weight+1.42 })
-      visited[this.x+1][this.y+1] = true
-    }
-    if(this.x < map.length - 1 && this.y > 0 && !visited[this.x+1][this.y-1]) {
-      toVisit.push({ x: this.x+1, y: this.y-1, w: this.weight+1.42 })
-      visited[this.x+1][this.y-1] = true
+    if (done[cell]) continue
+    done[cell] = 1
+
+    // Relax its neighbours
+    const x = cellX(cell), y = (cell - x) / cols
+    for (let k = 0; k < 8; k++) {
+      const nx = x + NX[k], ny = y + NY[k]
+      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue
+      const next = ny * cols + nx
+      if (wall[next] || done[next] || cutsCorner(x, y, k)) continue
+      const d = key + NCOST[k]
+      if (d >= dist[next]) continue
+      dist[next] = d
+
+      // Push
+      let i = size++
+      while (i > 0) {
+        const parent = (i - 1) >> 1
+        if (heapKeys[parent] <= d) break
+        heapCells[i] = heapCells[parent]
+        heapKeys[i] = heapKeys[parent]
+        i = parent
+      }
+      heapCells[i] = next
+      heapKeys[i] = d
     }
   }
 }
 
-function Blob (x, y, i) {
-  this.x = x
-  this.y = y
-  this.opacity = 1
-  this.hsl = `${(x * y) % 360}, 100%, 45%`
-  this.c = `hsl(${this.hsl}, ${this.opacity})`
-  this.distance = canvasFront.width * canvasFront.height
-  this.life = Math.round((x + y) % 10 + 2) * 1000
-  this.favoriteDirection = (x + y) % 4
-
-  this.update = (delay) => {
-    this.opacity = this.opacity * (1 - delay/this.life)
-    this.c = `hsl(${this.hsl}, ${this.opacity})`
-    this.life -= delay
-    if(this.life < 0) return
-
-    this.distance = map[this.x] && map[this.x][this.y] ? map[this.x][this.y].weight : 0
-    if(this.distance < 1) return
-
-    this.favoriteDirection = (this.x + this.y) % 4
-    
-    if(this.favoriteDirection === 0) { // W E N S
-      if(this.x > 0 && map[this.x-1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x-1 && blob.y === this.y) < 0) {
-        this.x -= 1
-        return
-      }
-      if(this.x < map.length - 1 && map[this.x+1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x+1 && blob.y === this.y) < 0) {
-        this.x += 1
-        return
-      }
-      if(this.y > 0 && map[this.x][this.y-1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y-1) < 0) {
-        this.y -= 1
-        return
-      }
-      if(this.y < map[0].length - 1 && map[this.x][this.y+1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y+1) < 0) {
-        this.y += 1
-        return
-      }
-    } else if(this.favoriteDirection === 1) { // E N S W
-      if(this.x < map.length - 1 && map[this.x+1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x+1 && blob.y === this.y) < 0) {
-        this.x += 1
-        return
-      }
-      if(this.y > 0 && map[this.x][this.y-1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y-1) < 0) {
-        this.y -= 1
-        return
-      }
-      if(this.y < map[0].length - 1 && map[this.x][this.y+1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y+1) < 0) {
-        this.y += 1
-        return
-      }
-      if(this.x > 0 && map[this.x-1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x-1 && blob.y === this.y) < 0) {
-        this.x -= 1
-        return
-      }
-    } else if(this.favoriteDirection === 2) { // N S W E
-      if(this.y > 0 && map[this.x][this.y-1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y-1) < 0) {
-        this.y -= 1
-        return
-      }
-      if(this.y < map[0].length - 1 && map[this.x][this.y+1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y+1) < 0) {
-        this.y += 1
-        return
-      }
-      if(this.x > 0 && map[this.x-1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x-1 && blob.y === this.y) < 0) {
-        this.x -= 1
-        return
-      }
-      if(this.x < map.length - 1 && map[this.x+1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x+1 && blob.y === this.y) < 0) {
-        this.x += 1
-        return
-      }
-    } else { // S W E N
-      if(this.y < map[0].length - 1 && map[this.x][this.y+1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y+1) < 0) {
-        this.y += 1
-        return
-      }
-      if(this.x > 0 && map[this.x-1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x-1 && blob.y === this.y) < 0) {
-        this.x -= 1
-        return
-      }
-      if(this.x < map.length - 1 && map[this.x+1][this.y]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x+1 && blob.y === this.y) < 0) {
-        this.x += 1
-        return
-      }
-      if(this.y > 0 && map[this.x][this.y-1]?.weight < this.distance && blobs.findIndex(blob => blob.x === this.x && blob.y === this.y-1) < 0) {
-        this.y -= 1
-        return
-      }
-    }
-    
-
-    const rand = Math.random()
-    if(rand > .75 && this.x > 0 && this.y > 0 && map[this.x-1][this.y-1]?.weight <= this.distance && blobs.findIndex(blob => blob.x === this.x-1 && blob.y === this.y-1) < 0) {
-      // NW
-      this.x -= 1
-      this.y -= 1
-      return
-    }
-    if(rand > .5 && this.x < map.length - 1 && this.y > 0 && map[this.x+1][this.y-1]?.weight <= this.distance && blobs.findIndex(blob => blob.x === this.x+1 && blob.y === this.y-1) < 0) {
-      // NE
-      this.x += 1
-      this.y -= 1
-      return
-    }
-    if(rand > .25 && this.x < map.length - 1 && this.y < map[0].length - 1 && map[this.x+1][this.y+1]?.weight <= this.distance && blobs.findIndex(blob => blob.x === this.x+1 && blob.y === this.y+1) < 0) {
-      // SE
-      this.x += 1
-      this.y += 1
-      return
-    }
-    if(this.x > 0 && this.y < map[0].length - 1 && map[this.x-1][this.y+1]?.weight <= this.distance && blobs.findIndex(blob => blob.x === this.x-1 && blob.y === this.y+1) < 0) {
-      // SW
-      this.x -= 1
-      this.y += 1
-      return
-    }
+// Background: one colour per cell, drawn in one go, then the grid, then the walls
+const drawField = () => {
+  let maxDist = 0
+  freeCells = 0
+  for (let i = 0; i < dist.length; i++) {
+    if (wall[i]) continue
+    freeCells++
+    if (dist[i] !== Infinity && dist[i] > maxDist) maxDist = dist[i]
   }
-}
+  const scale = 255 / Math.max(maxDist, 1)
 
-const resizeEvent = async () => {
-  devicePixelRatio = 'ontouchstart' in window || navigator.msMaxTouchPoints ? window.devicePixelRatio : 1
-  canvasFront.width = innerWidth * devicePixelRatio
-  canvasFront.height = innerHeight * devicePixelRatio
-  canvasFront.style.width = (canvasFront.width / devicePixelRatio) + 'px'
-  canvasFront.style.height = (canvasFront.height / devicePixelRatio) + 'px'
-  canvasBack.width = innerWidth * devicePixelRatio
-  canvasBack.height = innerHeight * devicePixelRatio
-  canvasBack.style.width = (canvasBack.width / devicePixelRatio) + 'px'
-  canvasBack.style.height = (canvasBack.height / devicePixelRatio) + 'px'
-
-  map = Array.from({ length: Math.round(canvasFront.width/cellSize) }, (_, i) => Array.from({ length: Math.round(canvasFront.height/cellSize) }, (_, j) => new Cell(i, j)))
-}
-
-const cycleUpdate = (delay) => {
-  if(blobs.length < maxBlobs && Math.random() > 0.5) {
-    blobs.push(new Blob(Math.round(Math.random()*map.length), Math.round(Math.random()*map[0].length), blobs.length))
-  }
-
-  // Update Map sometimes
-  if(Date.now() - lastMapUpdate > 100 || map[0][0] === -1) {
-    // update pathfinding
-    if(!map[Math.round(mouse.x/cellSize)] || map[Math.round(mouse.x/cellSize)][Math.round(mouse.y/cellSize)]?.weight !== 0 || map[0][0] === -1) {
-      visited = Array.from({ length: map.length }, (_, i) => Array.from({ length: map[0].length }, (_, j) => false))
-      if(mouse.x > 0 && Math.round(mouse.x/cellSize) < map.length - 1 && mouse.y > 0 && Math.round(mouse.y/cellSize) < map[0].length - 1) {
-        map[Math.round(mouse.x/cellSize)][Math.round(mouse.y/cellSize)].updatePath(0)
-        while (toVisit.length > 0 && toVisit.length < map.length * map[0].length) {
-          if(map[toVisit[0].x] && map[toVisit[0].x][toVisit[0].y]) map[toVisit[0].x][toVisit[0].y].updatePath(toVisit[0].w)
-          toVisit.splice(0, 1)
-        }
-      }
-    }
-    lastMapUpdate = Date.now()
-
-    // sort blobs by distance
-    // blobs.sort((a, b) => a.distance - b.distance)
-  }
-
-  let blobsNewState = blobs
-  for (var i = 0; i < blobsNewState.length; ) {
-    blobsNewState[i].update(delay)
-    if(blobsNewState[i].life <= 0) {
-      blobsNewState.splice(i, 1)
+  const data = fieldImage.data, walls = wallImage.data, [wr, wg, wb] = theme.wall
+  for (let i = 0, o = 0; i < dist.length; i++, o += 4) {
+    if (wall[i]) {
+      walls[o] = wr
+      walls[o + 1] = wg
+      walls[o + 2] = wb
+      walls[o + 3] = 255
     } else {
-      i++
+      walls[o + 3] = 0
     }
+    const d = dist[i]
+    if (d === Infinity) {
+      data[o + 3] = 0
+      continue
+    }
+    const r = Math.floor(d * scale) * 3
+    data[o] = RAMP_RGB[r]
+    data[o + 1] = RAMP_RGB[r + 1]
+    data[o + 2] = RAMP_RGB[r + 2]
+    data[o + 3] = 255
   }
-  blobs = blobsNewState
+  fieldCtx.putImageData(fieldImage, 0, 0)
+
+  ctxBack.clearRect(0, 0, canvasBack.width, canvasBack.height)
+  ctxBack.imageSmoothingEnabled = false
+  ctxBack.drawImage(fieldCanvas, 0, 0, cols * cellPx, rows * cellPx)
+  ctxBack.fillStyle = gridPattern
+  ctxBack.fillRect(0, 0, canvasBack.width, canvasBack.height)
+  wallCtx.putImageData(wallImage, 0, 0)
+  ctxBack.drawImage(wallCanvas, 0, 0, cols * cellPx, rows * cellPx)
 }
 
-const draw = async () => {
-  requestAnimationFrame(draw)
+// A veil over each cell, thinner on its top and left edges: the field shows through as pale grid lines
+const makeGridPattern = () => {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = cellPx
+  const ctx = tile.getContext('2d')
+  const line = Math.max(1, Math.round(dpr))
+  const veil = theme.veil.join(', ')
+  ctx.fillStyle = `rgba(${veil}, ${1 - GRID_LINE})`
+  ctx.fillRect(0, 0, cellPx, line)
+  ctx.fillRect(0, line, line, cellPx - line)
+  ctx.fillStyle = `rgba(${veil}, ${1 - GRID_FILL})`
+  ctx.fillRect(line, line, cellPx - line, cellPx - line)
+  return ctxBack.createPattern(tile, 'repeat')
+}
 
-  const now = Date.now()
-  const delay = now - elapsed
-  elapsed = now
+// The free neighbour that brings the blob closest to the target per distance walked
+// (random among equals); if none gets closer, sometimes a free one at the same distance
+const chooseNext = (cell) => {
+  const d0 = dist[cell]
+  if (d0 === Infinity) return -1
+  const x = cellX(cell), y = (cell - x) / cols
+  let best = -1, bestRate = 0, ties = 0
+  let side = -1, sideTies = 0
 
-  cycleUpdate(delay)
+  for (let k = 0; k < 8; k++) {
+    const nx = x + NX[k], ny = y + NY[k]
+    if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue
+    const next = ny * cols + nx
+    if (occupied[next] || wall[next] || cutsCorner(x, y, k)) continue
+    const rate = (d0 - dist[next]) / NCOST[k]
 
+    if (rate > EPSILON) {
+      if (best < 0 || rate > bestRate + EPSILON) {
+        best = next
+        bestRate = rate
+        ties = 1
+      } else if (rate >= bestRate - EPSILON && Math.random() * ++ties < 1) {
+        best = next
+      }
+    } else if (rate > -EPSILON && Math.random() * ++sideTies < 1) {
+      side = next
+    }
+  }
+
+  if (best >= 0) return best
+  return Math.random() < 0.1 ? side : -1
+}
+
+// Maze
+
+const setWall = (cell, value) => {
+  if (wall[cell] === value) return
+  wall[cell] = value
+  fieldDirty = true
+}
+
+const otherRoom = (seg, room) => seg.rooms[0] === room ? seg.rooms[1] : seg.rooms[0]
+
+// A pillar, where four segments meet, stays a wall while one of them is not fully open
+const pillarNeeded = (pillar) => pillarSegments.get(pillar).some(seg => !seg.open || seg.cells.some(cell => wall[cell]))
+
+// Can every room still reach every other one without this segment?
+const connectedWithout = (skip) => {
+  const seen = new Uint8Array(roomCols * roomRows)
+  const queue = [0]
+  seen[0] = 1
+  for (let q = 0; q < queue.length; q++) {
+    for (const seg of roomSegments[queue[q]]) {
+      if (!seg.open || seg === skip) continue
+      const next = otherRoom(seg, queue[q])
+      if (seen[next]) continue
+      seen[next] = 1
+      queue.push(next)
+    }
+  }
+  return queue.length === seen.length
+}
+
+// A random perfect maze (depth-first), then a few more openings so that several paths exist
+const buildMaze = () => {
+  const R = MAZE_ROOM
+  roomCols = Math.max(1, Math.floor((cols + 1) / R)) // the last room is between R - 1 and 2R - 2 cells wide
+  roomRows = Math.max(1, Math.floor((rows + 1) / R))
+  segments = []
+  roomSegments = Array.from({ length: roomCols * roomRows }, () => [])
+  pillarSegments = new Map()
+
+  const pillarAt = (i, j) => i >= 0 && j >= 0 && i < roomCols - 1 && j < roomRows - 1 ? (j * R + R - 1) * cols + i * R + R - 1 : -1
+  const addSegment = (a, b, cells, pillars) => {
+    const seg = { rooms: [a, b], cells, pillars, open: false }
+    segments.push(seg)
+    roomSegments[a].push(seg)
+    roomSegments[b].push(seg)
+    for (const p of pillars) {
+      if (p < 0) continue
+      if (!pillarSegments.has(p)) pillarSegments.set(p, [])
+      pillarSegments.get(p).push(seg)
+    }
+  }
+
+  for (let j = 0; j < roomRows; j++) {
+    for (let i = 0; i < roomCols; i++) {
+      const room = j * roomCols + i
+      if (i < roomCols - 1) { // vertical segment, towards the room on the right
+        const x = i * R + R - 1, cells = []
+        const yEnd = j === roomRows - 1 ? rows - 1 : j * R + R - 2
+        for (let y = j * R; y <= yEnd; y++) cells.push(y * cols + x)
+        addSegment(room, room + 1, cells, [pillarAt(i, j - 1), pillarAt(i, j)])
+      }
+      if (j < roomRows - 1) { // horizontal segment, towards the room below
+        const y = j * R + R - 1, cells = []
+        const xEnd = i === roomCols - 1 ? cols - 1 : i * R + R - 2
+        for (let x = i * R; x <= xEnd; x++) cells.push(y * cols + x)
+        addSegment(room, room + roomCols, cells, [pillarAt(i - 1, j), pillarAt(i, j)])
+      }
+    }
+  }
+
+  const visited = new Uint8Array(roomCols * roomRows)
+  const stack = [Math.floor(Math.random() * visited.length)]
+  visited[stack[0]] = 1
+  while (stack.length > 0) {
+    const room = stack[stack.length - 1]
+    const options = roomSegments[room].filter(seg => !visited[otherRoom(seg, room)])
+    if (options.length === 0) {
+      stack.pop()
+      continue
+    }
+    const seg = options[Math.floor(Math.random() * options.length)]
+    seg.open = true
+    const next = otherRoom(seg, room)
+    visited[next] = 1
+    stack.push(next)
+  }
+  for (const seg of segments) {
+    if (!seg.open && Math.random() < MAZE_LOOPS) seg.open = true
+  }
+
+  wall.fill(0)
+  for (const seg of segments) {
+    if (!seg.open) for (const cell of seg.cells) wall[cell] = 1
+  }
+  for (const pillar of pillarSegments.keys()) {
+    if (pillarNeeded(pillar)) wall[pillar] = 1
+  }
+  change = null
+  closeNext = true
+}
+
+// Pick the next segment to open or close: openings and closings alternate, so the maze keeps its density
+const startChange = (now) => {
+  const closing = closeNext
+  const candidates = segments.filter(seg => seg.open === closing)
+  let seg = null
+  for (let attempt = 0; attempt < 20 && !seg && candidates.length > 0; attempt++) {
+    const candidate = candidates[Math.floor(Math.random() * candidates.length)]
+    if (!closing || connectedWithout(candidate)) seg = candidate
+  }
+  if (!seg) return null
+  closeNext = !closeNext
+
+  let cells
+  if (closing) {
+    // The wall grows out of the wall (or screen edge) it touches, pillars included
+    const [a, b] = seg.pillars
+    const anchoredA = a < 0 || wall[a] === 1, anchoredB = b < 0 || wall[b] === 1
+    cells = [...(a >= 0 && !wall[a] ? [a] : []), ...seg.cells, ...(b >= 0 && !wall[b] ? [b] : [])]
+    if (anchoredA === anchoredB ? Math.random() < 0.5 : anchoredB) cells.reverse()
+    seg.open = false
+  } else {
+    cells = Math.random() < 0.5 ? seg.cells.slice() : seg.cells.slice().reverse()
+    seg.open = true
+  }
+  return { seg, closing, cells, index: 0, nextStepAt: now }
+}
+
+// One cell at a time; a growing wall waits for the blob in its way to move on
+const updateMaze = (now) => {
+  if (!change) {
+    if (now < nextChangeAt) return
+    change = startChange(now)
+    if (!change) {
+      nextChangeAt = now + WALL_PAUSE
+      return
+    }
+  }
+
+  while (now >= change.nextStepAt) {
+    if (change.index >= change.cells.length) {
+      if (!change.closing) {
+        for (const p of change.seg.pillars) if (p >= 0 && !pillarNeeded(p)) setWall(p, 0)
+      }
+      change = null
+      nextChangeAt = now + WALL_PAUSE
+      return
+    }
+    const cell = change.cells[change.index]
+    if (change.closing && occupied[cell]) {
+      change.waitingSince ??= now
+      if (now - change.waitingSince < WALL_PATIENCE) {
+        change.nextStepAt = now + WALL_STEP
+        return
+      }
+      // Blocked for too long: the wall goes back the way it came, and the next change will try another closing
+      change.seg.open = true
+      change = { seg: change.seg, closing: false, cells: change.cells.slice(0, change.index).reverse(), index: 0, nextStepAt: now }
+      closeNext = true
+      continue
+    }
+    change.waitingSince = null
+    setWall(cell, change.closing ? 1 : 0)
+    change.index++
+    change.nextStepAt += WALL_STEP
+  }
+}
+
+class Blob {
+  constructor (cell) {
+    this.cell = cell
+    this.next = cell
+    this.progress = 0
+    this.step = 1
+    this.color = `hsl(${(cellX(cell) * cellY(cell)) % 360}, 100%, 45%)`
+    this.speed = BLOB_SPEED * (0.8 + Math.random() * 0.4)
+    occupied[cell] = 1
+  }
+
+  get x () { return (cellX(this.cell) + (cellX(this.next) - cellX(this.cell)) * this.progress + 0.5) * cellPx }
+  get y () { return (cellY(this.cell) + (cellY(this.next) - cellY(this.cell)) * this.progress + 0.5) * cellPx }
+
+  release () {
+    occupied[this.cell] = 0
+    occupied[this.next] = 0
+  }
+
+  // Returns false once the blob is caught
+  update (dt) {
+    let travel = this.speed * dt // in cells
+    while (travel > 0) {
+      if (this.next === this.cell) {
+        if (dist[this.cell] <= CATCH_DISTANCE) {
+          this.release()
+          catchBlob(this)
+          return false
+        }
+        const next = chooseNext(this.cell)
+        if (next < 0) break // blocked: wait for the way to clear
+        this.next = next
+        this.step = cellX(next) !== cellX(this.cell) && cellY(next) !== cellY(this.cell) ? Math.SQRT2 : 1
+        this.progress = 0
+        occupied[next] = 1
+      }
+
+      const remaining = (1 - this.progress) * this.step
+      if (travel < remaining) {
+        this.progress += travel / this.step
+        travel = 0
+      } else {
+        travel -= remaining
+        occupied[this.cell] = 0
+        this.cell = this.next
+        this.progress = 0
+      }
+    }
+    return true
+  }
+}
+
+const catchBlob = (blob) => {
+  caught++
+  ringPulse = 1
+  bursts.push({ x: blob.x, y: blob.y, color: blob.color, age: 0 })
+}
+
+const spawnBlob = () => {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const cell = Math.floor(Math.random() * cols * rows)
+    if (occupied[cell] || wall[cell] || dist[cell] <= CATCH_DISTANCE * 2) continue
+    blobs.push(new Blob(cell))
+    return
+  }
+}
+
+const resize = () => {
+  dpr = window.devicePixelRatio || 1
+  const width = Math.round(innerWidth * dpr), height = Math.round(innerHeight * dpr)
+  for (const canvas of [canvasFront, canvasBack]) {
+    canvas.width = width
+    canvas.height = height
+    canvas.style.width = innerWidth + 'px'
+    canvas.style.height = innerHeight + 'px'
+  }
+
+  cellPx = Math.max(1, Math.round(CELL_SIZE * dpr))
+  cols = Math.ceil(width / cellPx)
+  rows = Math.ceil(height / cellPx)
+  const n = cols * rows
+  dist = new Float32Array(n).fill(Infinity)
+  wall = new Uint8Array(n)
+  occupied = new Uint8Array(n)
+  done = new Uint8Array(n)
+  heapCells = new Int32Array(n * 8 + 1) // a cell is pushed at most once per neighbour
+  heapKeys = new Float32Array(n * 8 + 1)
+
+  fieldCanvas.width = cols
+  fieldCanvas.height = rows
+  fieldImage = fieldCtx.createImageData(cols, rows)
+  wallCanvas.width = cols
+  wallCanvas.height = rows
+  wallImage = wallCtx.createImageData(cols, rows)
+  gridPattern = makeGridPattern()
+  buildMaze()
+
+  blobs = []
+  bursts = []
+  targetCell = -1
+  lastFieldUpdate = -Infinity
+  if (mouse.x >= width || mouse.y >= height) moveTargetRandomly()
+  ctxBack.clearRect(0, 0, width, height)
+}
+
+// The target wanders on its own while nobody moves the mouse
+const isAuto = (now) => !mouseInside || now - lastMouseMove > AUTO_AFTER
+
+const pickWaypoint = () => {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const cell = Math.floor(Math.random() * cols * rows)
+    if (!wall[cell]) return { x: (cellX(cell) + 0.5) * cellPx, y: (cellY(cell) + 0.5) * cellPx }
+  }
+  return { x: canvasBack.width / 2, y: canvasBack.height / 2 }
+}
+
+const wander = (dt) => {
+  waypoint ??= pickWaypoint()
+  const dx = waypoint.x - mouse.x, dy = waypoint.y - mouse.y
+  const d = Math.hypot(dx, dy), step = AUTO_SPEED * dpr * dt
+  if (d <= step) {
+    mouse.x = waypoint.x
+    mouse.y = waypoint.y
+    waypoint = null
+  } else {
+    mouse.x += dx / d * step
+    mouse.y += dy / d * step
+  }
+}
+
+const update = (now, dt) => {
+  if (isAuto(now)) wander(dt)
+
+  updateMaze(now)
+
+  // Recompute the distance field when the target enters another cell or a wall changes
+  const cell = cellAt(mouse.x, mouse.y)
+  if (cell >= 0 && (cell !== targetCell || fieldDirty) && now - lastFieldUpdate >= FIELD_INTERVAL) {
+    computeField(cell)
+    drawField()
+    targetCell = cell
+    fieldDirty = false
+    lastFieldUpdate = now
+  }
+
+  // New blobs all the time
+  spawnBudget += SPAWN_RATE * dt
+  while (spawnBudget >= 1) {
+    spawnBudget--
+    if (blobs.length < freeCells * BLOB_LIMIT) spawnBlob()
+  }
+
+  // Move blobs, drop the caught ones
+  blobs = blobs.filter(blob => blob.update(dt))
+
+  bursts = bursts.filter(burst => (burst.age += dt * 1000) < BURST_DURATION)
+  ringPulse = Math.max(0, ringPulse - dt * 4)
+
+  if (now - lastCounters >= COUNTERS_INTERVAL) {
+    aliveOutput.textContent = blobs.length.toLocaleString('en')
+    caughtOutput.textContent = caught.toLocaleString('en')
+    lastCounters = now
+  }
+}
+
+const draw = () => {
   ctxFront.clearRect(0, 0, canvasFront.width, canvasFront.height)
 
-  ctxFront.beginPath()
-  ctxFront.arc(mouse.x, mouse.y, 25, 0, 2 * Math.PI)
-  ctxFront.arc(mouse.x, mouse.y, 22, 0, 2 * Math.PI)
-  ctxFront.strokeStyle = `hsl(250, 100%, 45%)`
-  ctxFront.stroke()
-
-  for (var i = 0; i < blobs.length; i++) {
+  for (const blob of blobs) {
     ctxFront.beginPath()
-    ctxFront.arc(blobs[i].x*cellSize + cellSize/2, blobs[i].y*cellSize + cellSize/2, cellSize/2, 0, 2 * Math.PI)
-    ctxFront.fillStyle = blobs[i].c
+    ctxFront.arc(blob.x, blob.y, cellPx / 2, 0, 2 * Math.PI)
+    ctxFront.fillStyle = blob.color
     ctxFront.fill()
   }
 
-}
-
-const drawBackground = async () => {
-  requestAnimationFrame(drawBackground)
-
-  const now = Date.now()
-  const delay = now - elapsedForBackground
-
-  if(delay > 60) {
-    if(('ontouchstart' in window || navigator.msMaxTouchPoints) && Math.random() > 0.96 || mouse.x > Math.round(canvasBack.width) || mouse.y > Math.round(canvasBack.height)) {
-      mouse.x = Math.round(Math.random() * canvasBack.width)
-      mouse.y = Math.round(Math.random() * canvasBack.height)
-    }
-
-    elapsedForBackground = now
-    ctxBack.clearRect(0, 0, canvasBack.width, canvasBack.height)
-
-    for (var i = 0; i < map.length; i++) {
-      for (var j = 0; j < map[0].length; j++) {
-        ctxBack.beginPath()
-        ctxBack.rect(i*cellSize, j*cellSize, cellSize, cellSize)
-        ctxBack.strokeStyle = `hsl(${(map[i][j]?.weight*1.75) % 360}, 100%, 45%)`
-        ctxBack.stroke()
-      }
-    }
+  // Caught blobs: an expanding ring
+  for (const burst of bursts) {
+    const t = burst.age / BURST_DURATION
+    ctxFront.globalAlpha = 1 - t
+    ctxFront.beginPath()
+    ctxFront.arc(burst.x, burst.y, cellPx * (0.5 + 2 * t), 0, 2 * Math.PI)
+    ctxFront.lineWidth = dpr * 2 * (1 - t)
+    ctxFront.strokeStyle = burst.color
+    ctxFront.stroke()
   }
+  ctxFront.globalAlpha = 1
+
+  // Cursor ring, on top, pulsing when it catches a blob
+  const r = (RING_RADIUS + ringPulse * 4) * dpr
+  ctxFront.beginPath()
+  ctxFront.arc(mouse.x, mouse.y, r, 0, 2 * Math.PI)
+  ctxFront.moveTo(mouse.x + r - 3 * dpr, mouse.y)
+  ctxFront.arc(mouse.x, mouse.y, r - 3 * dpr, 0, 2 * Math.PI)
+  ctxFront.lineWidth = dpr * (1 + ringPulse)
+  ctxFront.strokeStyle = theme.ring
+  ctxFront.stroke()
 }
 
-const init = async () => {
-  await resizeEvent()
+const frame = (now) => {
+  requestAnimationFrame(frame)
+  const dt = Math.min((now - lastFrame) / 1000, 0.1) // seconds; capped after a hidden tab
+  lastFrame = now
+  update(now, dt)
+  draw()
+}
+
+const init = () => {
+  document.getElementById('year').textContent = new Date().getFullYear()
+  resize()
   document.body.appendChild(canvasBack)
   document.body.appendChild(canvasFront)
-
-  draw()
-  drawBackground()
+  requestAnimationFrame(now => {
+    lastFrame = now
+    frame(now)
+  })
 }
 
 init()
 
 // Events
-window.addEventListener('resize', resizeEvent)
+window.addEventListener('resize', resize)
 
 window.addEventListener('mousemove', (event) => {
-  mouse.x = event.x * devicePixelRatio
-  mouse.y = event.y * devicePixelRatio
+  mouse.x = event.clientX * dpr
+  mouse.y = event.clientY * dpr
+  mouseInside = true
+  lastMouseMove = performance.now()
+  waypoint = null
+})
+
+document.documentElement.addEventListener('mouseleave', () => {
+  mouseInside = false
+})
+
+darkScheme.addEventListener('change', () => {
+  theme = darkScheme.matches ? THEMES.dark : THEMES.light
+  buildRamp()
+  gridPattern = makeGridPattern()
+  fieldDirty = true
 })

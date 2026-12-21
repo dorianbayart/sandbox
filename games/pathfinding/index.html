@@ -3,34 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
-
-  <title>Playground</title>
-
-  <link rel="stylesheet" href="common.css">
-
+  <title>Pathfinding · Sandbox</title>
+  <meta name="description" content="Blobs find the shortest way to your cursor through a maze that keeps changing.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="script.js"></script>
 </head>
 <body>
 
-  <header>
-    <h1 class="cursive">Pathfinding</h1>
+  <header class="card">
+    <a class="back" href="../../">← Sandbox</a>
+    <h1>Pathfinding</h1>
+    <p>Blobs find the shortest way to your cursor through a maze that keeps changing. Colors show the distance.</p>
+    <p class="counters"><span><b id="alive">0</b> on the grid</span><span><b id="caught">0</b> caught</span></p>
+    <footer>© <span id="year">2026</span> <a href="https://github.com/dorianbayart" title="Dorian Bayart on GitHub">0xDBA</a></footer>
   </header>
-
-  <main>
-    <section>
-      <h2 class="cursive"></h2>
-    </section>
-  </main>
-
-  <footer>
-    <div id="footer">&copy; 2000 <a href="https://github.com/dorianbayart" title="DorianBayart on GitHub">0xDBA</a></div>
-  </footer>
-
-  <script>
-    const currentYear = new Date().getFullYear()
-    document.querySelector('footer div#footer').innerHTML = `&copy; ${currentYear} <a href="https://github.com/dorianbayart" title="DorianBayart on GitHub">0xDBA</a>`
-  </script>
 
 </body>
 </html>
