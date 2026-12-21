@@ -1,16 +1,121 @@
-html,
-body {
-  overflow: hidden;
-  cursor: none;
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../../assets/fonts/BricolageGrotesque-700-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
 }
 
+:root {
+  --paper: #f6f7f9;
+  --card: rgba(255, 255, 255, 0.82);
+  --ink: #16181d;
+  --pencil: #545b67;
+  --hairline: #e1e4e9;
+  --accent: #b8406f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111316;
+    --card: rgba(24, 27, 31, 0.82);
+    --ink: #eceef1;
+    --pencil: #a3a9b3;
+    --hairline: #2a2e34;
+    --accent: #f5cad6;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
 body {
-  overscroll-behavior-y: contain; /* prevents pull-to-refresh on mobile */
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none; /* no pull-to-refresh on mobile */
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  cursor: none; /* the ring drawn on the canvas is the cursor */
 }
 
 canvas {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
-  background: transparent;
+}
+
+.card {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--card);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: auto;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.card a {
+  color: inherit;
+  cursor: pointer;
+}
+
+.back {
+  color: var(--pencil);
+  text-decoration: none;
+  font-size: 0.8rem;
+}
+
+.back:hover {
+  color: var(--accent);
+}
+
+h1 {
+  margin: 0.2rem 0 0.4rem;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0 0 0.6rem;
+  color: var(--pencil);
+}
+
+.counters {
+  display: flex;
+  gap: 1.2rem;
+  margin: 0;
+  color: var(--ink);
+}
+
+.counters b {
+  font-variant-numeric: tabular-nums;
+}
+
+footer {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--hairline);
+  color: var(--pencil);
+  font-size: 0.75rem;
+}
+
+footer a {
+  text-decoration: none;
+}
+
+footer a:hover {
+  color: var(--accent);
 }

@@ -12,7 +12,7 @@ Source code is here: [https://github.com/dorianbayart/sandbox](https://github.co
 ### Pathfinding
 [![Pathfinding](assets/thumbs/pathfinding.webp)](games/pathfinding)
 
-Pathfinding algorithm: [Pathfinding](games/pathfinding)
+Blobs find the shortest way to your cursor through a maze that keeps changing: [Pathfinding](games/pathfinding)
 
 ### Pixel Fortress
 [![Pixel Fortress](assets/thumbs/pixel-fortress.webp)](games/pixel-fortress)
