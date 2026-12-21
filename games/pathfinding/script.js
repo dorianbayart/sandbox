@@ -13,6 +13,9 @@ const AUTO_AFTER = 5000               // ms without moving the mouse before the 
 const AUTO_SPEED = 160                // speed of the wandering target
 const COUNTERS_INTERVAL = 100         // ms between two updates of the counters
 const EPSILON = 1e-4
+const CROWD_COST = 4                           // extra cost, in cells, to cross a cell that is always occupied
+const CROWD_INTERVAL = 150                     // ms between two crowd updates (and field recomputations)
+const CROWD_SMOOTHING = 0.3                    // share of the new occupancy in the crowd average
 
 // Maze: rooms of (MAZE_ROOM - 1) free cells, separated by walls one cell thick
 const MAZE_ROOM = 6
@@ -81,7 +84,10 @@ buildRamp()
 
 // Grid state
 let dpr = 1, cellPx = CELL_SIZE, cols = 0, rows = 0
-let dist = new Float32Array(0)     // distance from each cell to the target, in cells
+let dist = new Float32Array(0)     // cost from each cell to the target, crowds included
+let len = new Float32Array(0)      // length of that path, in cells
+let crowd = new Float32Array(0)    // average occupancy of each cell
+let lastCrowd = -Infinity
 let wall = new Uint8Array(0)       // 1 on a wall
 let occupied = new Uint8Array(0)   // 1 when a blob stands on the cell or is moving into it
 let done = new Uint8Array(0)       // Dijkstra: cell already settled
@@ -123,11 +129,14 @@ const moveTargetRandomly = () => {
 // A diagonal step may not squeeze between two walls touching by a corner, nor graze a wall
 const cutsCorner = (x, y, k) => k >= 4 && (wall[y * cols + x + NX[k]] || wall[(y + NY[k]) * cols + x])
 
-// Dijkstra from the target cell: fills `dist` with the shortest distance to it, around the walls
+// Dijkstra from the target cell, around the walls: fills `dist` with the cheapest cost to it, where crowded
+// cells cost more so that blobs behind a jam take another way, and `len` with the length of that path
 const computeField = (source) => {
   dist.fill(Infinity)
   done.fill(0)
   dist[source] = 0
+  len.fill(Infinity)
+  len[source] = 0
   heapCells[0] = source
   heapKeys[0] = 0
   let size = 1
@@ -161,9 +170,10 @@ const computeField = (source) => {
       if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue
       const next = ny * cols + nx
       if (wall[next] || done[next] || cutsCorner(x, y, k)) continue
-      const d = key + NCOST[k]
+      const d = key + NCOST[k] * (1 + CROWD_COST * crowd[next])
       if (d >= dist[next]) continue
       dist[next] = d
+      len[next] = len[cell] + NCOST[k]
 
       // Push
       let i = size++
@@ -187,7 +197,7 @@ const drawField = () => {
   for (let i = 0; i < dist.length; i++) {
     if (wall[i]) continue
     freeCells++
-    if (dist[i] !== Infinity && dist[i] > maxDist) maxDist = dist[i]
+    if (len[i] !== Infinity && len[i] > maxDist) maxDist = len[i]
   }
   const scale = 255 / Math.max(maxDist, 1)
 
@@ -201,7 +211,7 @@ const drawField = () => {
     } else {
       walls[o + 3] = 0
     }
-    const d = dist[i]
+    const d = len[i]
     if (d === Infinity) {
       data[o + 3] = 0
       continue
@@ -463,7 +473,7 @@ class Blob {
     let travel = this.speed * dt // in cells
     while (travel > 0) {
       if (this.next === this.cell) {
-        if (dist[this.cell] <= CATCH_DISTANCE) {
+        if (len[this.cell] <= CATCH_DISTANCE) {
           this.release()
           catchBlob(this)
           return false
@@ -500,7 +510,7 @@ const catchBlob = (blob) => {
 const spawnBlob = () => {
   for (let attempt = 0; attempt < 10; attempt++) {
     const cell = Math.floor(Math.random() * cols * rows)
-    if (occupied[cell] || wall[cell] || dist[cell] <= CATCH_DISTANCE * 2) continue
+    if (occupied[cell] || wall[cell] || len[cell] <= CATCH_DISTANCE * 2) continue
     blobs.push(new Blob(cell))
     return
   }
@@ -521,6 +531,8 @@ const resize = () => {
   rows = Math.ceil(height / cellPx)
   const n = cols * rows
   dist = new Float32Array(n).fill(Infinity)
+  len = new Float32Array(n).fill(Infinity)
+  crowd = new Float32Array(n)
   wall = new Uint8Array(n)
   occupied = new Uint8Array(n)
   done = new Uint8Array(n)
@@ -573,6 +585,12 @@ const update = (now, dt) => {
   if (isAuto(now)) wander(dt)
 
   updateMaze(now)
+
+  if (now - lastCrowd >= CROWD_INTERVAL) {
+    for (let i = 0; i < crowd.length; i++) crowd[i] += CROWD_SMOOTHING * (occupied[i] - crowd[i])
+    fieldDirty = true
+    lastCrowd = now
+  }
 
   // Recompute the distance field when the target enters another cell or a wall changes
   const cell = cellAt(mouse.x, mouse.y)
