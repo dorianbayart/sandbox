@@ -30,6 +30,7 @@ export const createEnemy = (game, typeId, position) => {
     gold: BALANCE.enemyGold(stage) * type.gold,
     chain: 1, // rank in a chain of explosions
     flash: 0,
+    age: 0,
     ...(position ?? findSpot(game, type.radius)),
   };
 };

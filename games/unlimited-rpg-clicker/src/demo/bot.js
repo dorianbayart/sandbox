@@ -32,12 +32,12 @@ const closeShot = ({ projectiles, tank }) => {
  * target(game): what the bot taps, looked for every `tapEvery` seconds.
  */
 export const SCRIPTS = {
-  'boss-rush': { from: 5, to: 5, levels: { damage: 5, speed: 5, range: 1 }, tapEvery: 0.35, target: closeShot },
+  'boss-rush': { from: 4, to: 5, levels: { damage: 8, speed: 5 }, tapEvery: 0.35, target: closeShot },
   'chain-reaction': { from: 2, to: 4, levels: { click: 25, blast: 1 }, tapEvery: 2.2, target: bestFuse },
   survivor: {
     from: 3,
     to: 5,
-    levels: { damage: 5, speed: 5, click: 3, range: 1 },
+    levels: { damage: 5, speed: 5, click: 3 },
     tapEvery: 0.5,
     target: (game) => (game.enemiesWithin(game.tank, 85).length > 2 ? game.tank : null),
   },

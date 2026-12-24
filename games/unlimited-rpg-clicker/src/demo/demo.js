@@ -1,9 +1,9 @@
 import { Game } from '../core/game.js';
+import { pixelOf } from '../view/sprites.js';
 import { patrol, SCRIPTS } from './bot.js';
 import { Effects } from './effects.js';
 import { Ground } from './ground.js';
 
-const GROWTH_TIME = 0.25;
 const WARM_UP = { steps: 90, dt: 1 / 30 };
 
 /** A mode played by a bot that never loses, with the real rules of the game. Saves nothing. */
@@ -12,7 +12,6 @@ export class Demo {
     this.script = SCRIPTS[modeId];
     this.effects = new Effects();
     this.ground = new Ground();
-    this.births = new WeakMap(); // enemy -> time
     this.time = 0;
     this.tapIn = 1;
     const { from, levels } = this.script;
@@ -25,7 +24,7 @@ export class Demo {
     if (event === 'explosion') this.effects.explosion(data);
     if (event === 'kill') {
       this.effects.kill(data);
-      this.ground.crater(data);
+      this.ground.marks.crater(data);
     }
     if (event === 'stage' && data.stage > this.script.to) this.game.progress.stage = this.script.from;
   }
@@ -42,7 +41,7 @@ export class Demo {
     this.tap(dt);
     game.update(dt);
     if (game.isOver) game.newRun();
-    this.ground.update(game, dt);
+    this.ground.marks.update(game.tank, dt);
     this.effects.update(dt);
   }
 
@@ -68,11 +67,10 @@ export class Demo {
 
   drawEnemy(surface, enemy) {
     const { type, x, y, radius, hp, maxHp, flash } = enemy;
-    if (!this.births.has(enemy)) this.births.set(enemy, this.time);
-    const grown = Math.min(1, (this.time - this.births.get(enemy)) / GROWTH_TIME);
-    surface.sprite(type.sprite, { x, y, pixel: type.pixel * grown, flash: flash > 0 });
+    surface.sprite(type.sprite, { x, y, pixel: pixelOf(enemy), flash: flash > 0 });
     if (hp >= maxHp) return;
-    surface.rect('track', x - radius, y + radius + 8, radius * 2, 4);
-    surface.rect('life', x - radius, y + radius + 8, radius * 2 * Math.max(0, hp / maxHp), 4);
+    const bar = { x: x - radius, y: y + radius + 8, width: radius * 2, height: 4 };
+    surface.rect('track', bar);
+    surface.rect('life', { ...bar, width: bar.width * Math.max(0, hp / maxHp) });
   }
 }

@@ -20,7 +20,7 @@ for (const [modeId, { from, to }] of Object.entries(SCRIPTS)) {
       const { stage } = demo.game.progress;
       assert.ok(stage >= from && stage <= to, `stage ${stage}`);
       assert.ok(kills > 10, `${kills} kills`);
-      assert.ok(demo.ground.marks.length < 300, `${demo.ground.marks.length} marks`);
+      assert.ok(demo.ground.marks.items.length < 300, `${demo.ground.marks.items.length} marks`);
     });
   }
 }

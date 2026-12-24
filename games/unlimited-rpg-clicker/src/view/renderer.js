@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Sprite } from '../../pixi.min.mjs';
 import { TAU } from '../core/math.js';
 import { Camera } from './camera.js';
 import { Effects } from './effects.js';
+import { Ground } from './ground.js';
 import { SpriteLayer } from './spriteLayer.js';
 import { createTextures, destroyTextures } from './textures.js';
 
@@ -42,7 +43,7 @@ export class Renderer {
 
     // From the ground up: the order of the layers is the order of the drawing.
     this.world = app.stage.addChild(new Container());
-    this.ground = this.world.addChild(new Graphics());
+    this.ground = this.world.addChild(new Ground());
     this.enemies = this.world.addChild(new SpriteLayer());
     this.projectiles = this.world.addChild(new SpriteLayer());
     this.tank = this.world.addChild(new Container());
@@ -61,6 +62,7 @@ export class Renderer {
     const old = this.textures;
     this.theme = theme;
     this.textures = createTextures(this.app.renderer, theme);
+    this.ground.setTheme(theme);
     for (const [sprite, id] of [[this.hull, 'tank'], [this.turret, 'turret']]) {
       sprite.texture = this.textures[id].normal;
       sprite.anchor.copyFrom(sprite.texture.defaultAnchor);
@@ -87,6 +89,10 @@ export class Renderer {
     if (event === 'damage') this.effects.damage(data, this.theme);
     if (event === 'tankHit') this.effects.tankHit(data, this.theme);
     if (event === 'explosion') this.effects.explosion(data);
+    if (event === 'kill') {
+      this.effects.kill(data, this.theme);
+      this.ground.marks.crater(data);
+    }
     if (event === 'loot') this.effects.loot(data, this.theme);
   }
 
@@ -96,18 +102,12 @@ export class Renderer {
     world.scale.set(camera.scale);
     world.position.set(-camera.x * camera.scale, -camera.y * camera.scale);
 
-    this.drawGround(game);
+    this.ground.update(game, dt);
     this.enemies.sync(game.enemies, this.textures);
     this.projectiles.sync(game.projectiles, this.textures);
     this.drawTank(game);
     this.drawGauges(game);
     this.effects.update(dt, this.theme);
-  }
-
-  drawGround({ world }) {
-    const { ground, theme } = this;
-    ground.clear();
-    for (const { x, y, width, height } of world.obstacles) ground.rect(x, y, width, height).fill(theme.obstacle);
   }
 
   drawTank({ tank }) {
@@ -121,7 +121,7 @@ export class Renderer {
     const { tank, mode } = game;
     gauges.clear();
 
-    gauges.circle(tank.x, tank.y, game.stat('range')).stroke({ color: theme.tank, width: 1.5, alpha: 0.45 });
+    gauges.circle(tank.x, tank.y, game.stat('range')).stroke({ color: theme.tankAccent, width: 1.5, alpha: 0.35 });
 
     for (const enemy of game.enemies) {
       if (enemy.hp < enemy.maxHp) this.bar(enemy, enemy.radius + 8, enemy.radius * 2, enemy.hp / enemy.maxHp);
@@ -142,6 +142,7 @@ export class Renderer {
   }
 
   clear() {
+    this.ground.clear();
     this.effects.clear();
   }
 }

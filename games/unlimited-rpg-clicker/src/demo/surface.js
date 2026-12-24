@@ -1,7 +1,8 @@
 import { clamp, TAU } from '../core/math.js';
 import { spriteCanvas, spritePivot } from '../view/sprites.js';
 
-const COMFORT_AREA = 110_000; // world units shown in a card, whatever its shape
+const COMFORT_AREA = 150_000; // world units shown in a card: enough for the tank to have to drive
+const SCALES = { min: 0.4, max: 0.8 };
 const MAX_RATIO = 2;
 
 /** A 2D canvas that fills its box, drawn in world units. One WebGL context, the one of the game, is enough. */
@@ -20,7 +21,7 @@ export class Surface {
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
     this.canvas.width = Math.max(1, Math.round(clientWidth * ratio));
     this.canvas.height = Math.max(1, Math.round(clientHeight * ratio));
-    this.scale = ratio * clamp(Math.sqrt((clientWidth * clientHeight) / COMFORT_AREA), 0.5, 0.9);
+    this.scale = ratio * clamp(Math.sqrt((clientWidth * clientHeight) / COMFORT_AREA), SCALES.min, SCALES.max);
     this.width = this.canvas.width / this.scale;
     this.height = this.canvas.height / this.scale;
     return { width: this.width, height: this.height };
@@ -48,7 +49,7 @@ export class Surface {
     return this.sprites.get(key);
   }
 
-  rect(color, x, y, width, height) {
+  rect(color, { x, y, width, height }) {
     this.ctx.fillStyle = this.theme[color];
     this.ctx.fillRect(x, y, width, height);
   }

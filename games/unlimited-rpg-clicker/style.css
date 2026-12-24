@@ -364,6 +364,7 @@ body[data-screen='menu'] {
 
 #arena {
   position: relative;
+  background: var(--game-field);
   overflow: hidden;
   cursor: crosshair;
   touch-action: none; /* taps and drags belong to the game */
@@ -777,7 +778,7 @@ dialog .primary {
 /* Phones held sideways. */
 @media (max-height: 480px) {
   #game {
-    grid-template-columns: minmax(0, 1fr) 14rem;
+    grid-template-columns: minmax(0, 1fr) 15rem;
   }
 
   #game > aside {
