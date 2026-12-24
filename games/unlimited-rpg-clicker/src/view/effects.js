@@ -1,19 +1,24 @@
-import { BitmapText, Container, Graphics } from '../../pixi.min.mjs';
+import { BitmapText, Container, Graphics, Sprite, Texture } from '../../pixi.min.mjs';
 import { itemName } from '../i18n/index.js';
 import { formatNumber } from '../ui/format.js';
+import { createDebris, debrisAlpha, moveDebris } from './debris.js';
 
 const MAX_TEXTS = 60;
+const MAX_DEBRIS = 240;
 const TEXT_LIFE = 0.7;
 const LOOT_LIFE = 1.6;
 const RING_LIFE = 0.35;
 
-/** Short-lived visuals: floating texts (recycled) and explosion rings. */
+/** Short-lived visuals: floating texts and debris (recycled), and explosion rings. */
 export class Effects extends Container {
   constructor() {
     super();
     this.rings = [];
     this.texts = [];
     this.pool = [];
+    this.debris = []; // [{ piece, sprite }]
+    this.spareSprites = [];
+    this.debrisLayer = this.addChild(new Container());
     this.canvas = this.addChild(new Graphics());
   }
 
@@ -60,7 +65,35 @@ export class Effects extends Container {
     this.rings.push({ x, y, radius, life: RING_LIFE });
   }
 
+  kill(data, theme) {
+    for (const piece of createDebris(data)) {
+      if (this.debris.length >= MAX_DEBRIS) this.release(this.debris.shift());
+      const sprite = this.spareSprites.pop() ?? this.debrisLayer.addChild(new Sprite({ texture: Texture.WHITE, anchor: 0.5 }));
+      sprite.setSize(piece.size);
+      sprite.tint = theme[piece.color];
+      sprite.visible = true;
+      this.debris.push({ piece, sprite });
+    }
+  }
+
+  release({ sprite }) {
+    sprite.visible = false;
+    this.spareSprites.push(sprite);
+  }
+
+  updateDebris(dt) {
+    for (const item of this.debris) {
+      const { piece, sprite } = item;
+      moveDebris(piece, dt);
+      sprite.position.set(piece.x, piece.y);
+      sprite.alpha = debrisAlpha(piece);
+      if (piece.age >= piece.life) this.release(item);
+    }
+    this.debris = this.debris.filter(({ piece }) => piece.age < piece.life);
+  }
+
   update(dt, theme) {
+    this.updateDebris(dt);
     for (const text of this.texts) {
       text.life -= dt;
       text.y -= 45 * dt;
@@ -87,5 +120,6 @@ export class Effects extends Container {
   clear() {
     this.rings = [];
     for (const text of this.texts) text.life = 0;
+    for (const { piece } of this.debris) piece.age = piece.life;
   }
 }

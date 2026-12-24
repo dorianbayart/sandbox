@@ -278,3 +278,8 @@ export const spriteCanvas = (id, theme, pixel = 4) => {
   });
   return canvas;
 };
+
+const GROWTH_TIME = 0.25; // seconds
+
+/** World units per sprite pixel. Enemies grow when they appear, shells have no age. */
+export const pixelOf = ({ type, age = GROWTH_TIME }) => type.pixel * Math.min(1, age / GROWTH_TIME);

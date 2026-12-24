@@ -23,6 +23,7 @@ const separate = (enemies) => {
 export const updateEnemies = (game, dt) => {
   const { tank, enemies, world, progress } = game;
   for (const enemy of enemies) {
+    enemy.age += dt;
     enemy.flash = Math.max(0, enemy.flash - dt);
     enemy.type.behavior(game, enemy, dt);
   }

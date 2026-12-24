@@ -1,4 +1,5 @@
 import { Container, Sprite } from '../../pixi.min.mjs';
+import { pixelOf } from './sprites.js';
 
 /** Keeps one sprite per entity, for a list whose entities come and go. */
 export class SpriteLayer extends Container {
@@ -19,10 +20,10 @@ export class SpriteLayer extends Container {
       const { normal, flash } = textures[entity.type.sprite];
       if (!sprite) {
         sprite = this.addChild(new Sprite(normal));
-        sprite.scale.set(entity.type.pixel);
         this.sprites.set(entity, sprite);
       }
       sprite.texture = entity.flash > 0 ? flash : normal;
+      sprite.scale.set(pixelOf(entity));
       sprite.position.set(entity.x, entity.y);
       sprite.rotation = entity.angle ?? 0;
     }

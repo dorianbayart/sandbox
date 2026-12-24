@@ -39,7 +39,7 @@ maximum. Legendary items also have a power that changes how the game plays (Twin
 src/
   core/      rules and state, without DOM nor PixiJS (systems/: spawning, tank, projectiles, enemies)
   content/   what the game is made of: modes, enemies, behaviors, projectiles, maps, upgrades
-  view/      PixiJS: reads the state, never changes it. Sprites are text in sprites.js
+  view/      PixiJS: reads the state, never changes it. Sprites are text in sprites.js, the ground is in terrain.js
   ui/        HTML: menu, HUD
   demo/      the modes played by a bot in the menu, on 2D canvases, with the rules of core/
   i18n/      every text of the game, one file per language
