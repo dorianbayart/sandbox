@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { MODES } from '../src/content/modes/index.js';
+import { BALANCE } from '../src/core/balance.js';
+import { Game } from '../src/core/game.js';
+import { seededRng } from '../src/core/math.js';
+import { createEnemy } from '../src/core/systems/spawning.js';
+
+const create = (modeId, progress, emit) =>
+  new Game({ modeId, viewport: { width: 800, height: 600 }, progress, emit, rng: seededRng(1) });
+
+const addEnemy = (game, type, x, y) => {
+  const enemy = createEnemy(game, type, { x, y });
+  game.enemies.push(enemy);
+  return enemy;
+};
+
+for (const modeId of Object.keys(MODES)) {
+  test(`${modeId}: ten minutes without a tap still make progress`, () => {
+    const game = create(modeId);
+    for (let i = 0; i < 10 * 60 * 30; i++) {
+      game.update(1 / 30);
+      game.mode.shop.forEach((id) => game.buy(id));
+    }
+    assert.ok(game.progress.maxStage > 5, `stage ${game.progress.maxStage}`);
+    assert.ok(Number.isFinite(game.progress.gold));
+    assert.ok(game.enemies.length <= game.mode.crowd);
+  });
+}
+
+test('a tap hurts the enemy under it, not the others', () => {
+  const game = create('boss-rush');
+  const [target, other] = [addEnemy(game, 'mine', 100, 100), addEnemy(game, 'mine', 300, 100)];
+  game.tap({ x: 105, y: 100 });
+  game.tap({ x: 200, y: 300 });
+  assert.ok(target.hp < target.maxHp);
+  assert.equal(other.hp, other.maxHp);
+});
+
+test('the range that is shown is the range that is used', () => {
+  const game = create('boss-rush', { gold: 1e6 });
+  for (let i = 0; i < 10; i++) game.buy('range');
+  assert.equal(game.stat('range'), 230);
+  game.tank.x = 100;
+  game.tank.y = 300;
+  addEnemy(game, 'mine', 100 + 230 + 14 + 5, 300);
+  game.spawnDelay = 10;
+  game.step(0.001);
+  assert.equal(game.projectiles.length, 0);
+  game.enemies[0].x -= 10;
+  game.step(0.001);
+  assert.equal(game.projectiles.length, 1);
+});
+
+test('health, gold and prices grow without end', () => {
+  const game = create('boss-rush', { stage: 51 });
+  const enemy = createEnemy(game, 'mine', { x: 0, y: 0 });
+  assert.ok(enemy.maxHp > 1e6 && enemy.gold > 1e4);
+});
+
+test('a chain spreads to the neighbours and pays more', () => {
+  const game = create('chain-reaction');
+  game.spawnDelay = 100;
+  game.tank.reload = 100;
+  const mines = [100, 150, 200].map((x) => addEnemy(game, 'mine', x, 100));
+  for (const mine of mines) mine.hp = 1;
+  game.tap(mines[0]);
+  assert.equal(game.enemies.length, 2);
+  for (let i = 0; i < 30; i++) game.update(1 / 60);
+  assert.equal(game.enemies.length, 0);
+  assert.equal(game.progress.bestChain, 3);
+  assert.ok(Math.abs(game.progress.gold - 5 * 0.3 * (1 + 1.25 + 1.5)) < 1e-9);
+});
+
+test('survivor: a tap pushes small enemies, then has to recharge', () => {
+  const game = create('survivor');
+  const { x, y } = game.tank;
+  const [hunter, boss] = [addEnemy(game, 'hunter', x + 50, y), addEnemy(game, 'bossHunter', x - 60, y)];
+  game.tap({ x: 0, y: 0 });
+  assert.equal(hunter.x, x + 110);
+  assert.equal(boss.x, x - 60);
+  const { hp } = boss;
+  game.tap({ x: 0, y: 0 });
+  assert.equal(boss.hp, hp);
+});
+
+test('survivor: contact destroys the tank, which costs a stage', () => {
+  const events = [];
+  const game = create('survivor', { stage: 3 }, (name) => events.push(name));
+  addEnemy(game, 'hunter', game.tank.x, game.tank.y);
+  game.tank.hp = 0.01;
+  game.update(0.05);
+  assert.equal(game.progress.stage, 2);
+  assert.ok(events.includes('tankLost'));
+  assert.ok(game.tank.hp > 90);
+});
+
+test('survivor: hunters do not pile up', () => {
+  const game = create('survivor');
+  const [a, b] = [addEnemy(game, 'hunter', 100, 100), addEnemy(game, 'hunter', 100, 100)];
+  game.step(1 / 60);
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 27);
+});
+
+test('a boss that survives its timer sends the player back', () => {
+  const game = create('boss-rush', { stage: 5 });
+  game.tank.reload = Infinity;
+  for (let i = 0; i <= BALANCE.bossTime * 10 + 1; i++) game.update(0.1);
+  assert.equal(game.progress.stage, 4);
+});
+
+test('restart: not before stage 20, then keeps only the cores and the records', () => {
+  assert.equal(create('boss-rush', { stage: 19, maxStage: 19 }).restart(), false);
+
+  const game = create('boss-rush', { stage: 25, maxStage: 25, bestStage: 25, gold: 99, levels: { damage: 10 } });
+  assert.equal(game.restart(), true);
+  const { stage, gold, cores, bestStage, levels } = game.progress;
+  assert.deepEqual({ stage, gold, cores, bestStage, levels }, { stage: 1, gold: 0, cores: 3, bestStage: 25, levels: {} });
+  assert.equal(game.stat('damage'), 10 * 1.75);
+});
+
+test('offline earnings are capped, and a clock set back costs nothing', () => {
+  const game = create('boss-rush', { income: 2 });
+  assert.equal(game.grantOffline(100), 100);
+  assert.equal(game.grantOffline(-100), 0);
+  assert.equal(game.grantOffline(1e9), BALANCE.offline.maxSeconds);
+});
+
+test('projectiles stop on obstacles', () => {
+  const game = create('boss-rush');
+  game.world.obstacles = [{ x: 450, y: 0, width: 20, height: 600 }];
+  game.spawnDelay = 10;
+  const enemy = addEnemy(game, 'mine', 500, 300);
+  for (let i = 0; i < 60; i++) game.update(1 / 60);
+  assert.equal(enemy.hp, enemy.maxHp);
+  assert.equal(game.projectiles.length < 2, true);
+});

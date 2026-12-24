@@ -1,33 +1,425 @@
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../../assets/fonts/BricolageGrotesque-700-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --paper: #f6f7f9;
+  --sheet: #ffffff;
+  --ink: #16181d;
+  --pencil: #545b67;
+  --hairline: #e1e4e9;
+  --fern: #136840;
+  --ring: #652d41;
+  --refused: #c2323f;
+
+  /* Read by src/view/theme.js */
+  --game-line: #16181d;
+  --game-tank: #8fcbaa;
+  --game-tank-accent: #136840;
+  --game-mine: #f5cad6;
+  --game-mine-accent: #ffffff;
+  --game-boss: #d9577c;
+  --game-boss-accent: #ffffff;
+  --game-obstacle: #cdd2da;
+  --game-text: #16181d;
+  --game-crit: #c2323f;
+  --game-blast: #c4532b;
+  --game-life: #1d8a56;
+  --game-track: #cdd2da;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111316;
+    --sheet: #181b1f;
+    --ink: #eceef1;
+    --pencil: #a3a9b3;
+    --hairline: #2a2e34;
+    --fern: #6dbb92;
+    --ring: #f5cad6;
+    --refused: #f0808a;
+
+    --game-line: #eceef1;
+    --game-tank: #2f6b4c;
+    --game-tank-accent: #6dbb92;
+    --game-mine: #652d41;
+    --game-mine-accent: #f5cad6;
+    --game-boss: #a83258;
+    --game-boss-accent: #f5cad6;
+    --game-obstacle: #2a2e34;
+    --game-text: #ffffff;
+    --game-crit: #ffd76a;
+    --game-blast: #ffb27a;
+    --game-life: #6dbb92;
+    --game-track: #3a4048;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
-    margin: 0;
-    overflow: hidden;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
 
-
-
-/* body {
-    margin: 0;
-    overflow: hidden;
-    background-color: #111;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+h1,
+h2 {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-#gameCanvas {
-    width: 800px;
-    height: 600px;
-    background-color: #333;
-    border: 2px solid #555;
-    image-rendering: pixelated;
+p {
+  margin: 0;
 }
-*/
-canvas {
-    display: block;
+
+:focus-visible {
+  outline: 2px solid var(--fern);
+  outline-offset: 2px;
+}
+
+button {
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom when buying fast */
+}
+
+.back {
+  color: var(--pencil);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+body[data-screen='menu'] #game,
+body[data-screen='game'] #menu {
+  display: none;
+}
+
+/* --- Menu --- */
+
+#menu {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.75rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left));
+}
+
+#menu h1 {
+  margin: 0.75rem 0;
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+#menu > p {
+  max-width: 60ch;
+  color: var(--pencil);
+}
+
+#modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--sheet);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.mode:hover {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+
+.mode canvas {
+  height: 76px;
+  margin-bottom: 0.5rem;
+  align-self: flex-start;
+  image-rendering: pixelated;
+}
+
+.mode h2 {
+  font-size: 1.375rem;
+}
+
+.mode p {
+  color: var(--pencil);
+}
+
+.mode .progress {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#menu footer,
+#menu footer a {
+  color: var(--pencil);
+  font-size: 0.875rem;
+}
+
+/* --- Game --- */
+
+#game {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 16rem;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#game > header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+#game .back {
+  padding: 0.625rem 0;
+}
+
+#game h1 {
+  margin-right: auto;
+  font-size: 1.1875rem;
+}
+
+#stage {
+  font-weight: 600;
+}
+
+#goal {
+  min-width: 4.5rem;
+  color: var(--pencil);
+  text-align: right;
+}
+
+#arena {
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none; /* taps and drags belong to the game */
+  -webkit-touch-callout: none;
+}
+
+#arena canvas {
+  position: absolute;
+  inset: 0;
+}
+
+#toast {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--sheet);
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+#toast.visible {
+  opacity: 1;
+}
+
+.joystick {
+  position: absolute;
+  z-index: 1;
+  top: -56px;
+  left: -56px;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 2px solid var(--pencil);
+  border-radius: 50%;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.joystick[hidden] {
+  display: none;
+}
+
+.joystick i {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--pencil);
+}
+
+#game > aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  overflow-y: auto;
+  border-left: 1px solid var(--hairline);
+}
+
+.gold b {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+#shop {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.upgrade {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding-block: 0.375rem;
+  text-align: left;
+}
+
+.upgrade span {
+  font-weight: 600;
+}
+
+.upgrade b {
+  color: var(--pencil);
+  font-weight: 600;
+}
+
+.upgrade small {
+  grid-column: 1 / -1;
+  color: var(--pencil);
+  font-size: 0.875rem;
+}
+
+/* Not enough gold. The shake only exists when motion is allowed. */
+.upgrade.refused {
+  animation: refused 0.4s, refused-shake 0.25s;
+}
+
+@keyframes refused {
+  0%, 60% { border-color: var(--refused); }
+}
+
+.upgrade.affordable {
+  border-color: var(--fern);
+}
+
+.upgrade.affordable b {
+  color: var(--fern);
+}
+
+#restart:disabled {
+  color: var(--pencil);
+  cursor: default;
+}
+
+dialog {
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+dialog p {
+  margin: 0.5rem 0 1.25rem;
+  color: var(--pencil);
+}
+
+dialog .primary {
+  border-color: var(--fern);
+  background: var(--fern);
+  color: var(--paper);
+}
+
+/* Phones, and narrow windows: the shop goes under the thumb. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #game {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  #game > header {
+    gap: 0.75rem;
+  }
+
+  #game > aside {
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--hairline);
+    border-left: 0;
+  }
+
+  .gold b {
+    font-size: 1.25rem;
+  }
+
+  #shop {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Phones held sideways. */
+@media (max-height: 480px) {
+  #game {
+    grid-template-columns: minmax(0, 1fr) 14rem;
+  }
+
+  #game > aside {
+    padding: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #toast {
+    transition: opacity 0.2s;
+  }
+
+  @keyframes refused-shake {
+    25% { translate: -3px 0; }
+    75% { translate: 3px 0; }
+  }
 }
