@@ -110,6 +110,14 @@ test('a boss that survives its timer sends the player back', () => {
   assert.equal(game.progress.stage, 4);
 });
 
+test('the boss health goes from full to empty', () => {
+  const game = create('boss-rush', { stage: 5 });
+  assert.equal(game.bossHealth, 1);
+  const boss = addEnemy(game, 'bossMine', 100, 100);
+  game.damage(boss, boss.maxHp / 4);
+  assert.ok(Math.abs(game.bossHealth - 0.75) < 1e-9);
+});
+
 test('restart: not before stage 20, then keeps only the cores and the records', () => {
   assert.equal(create('boss-rush', { stage: 19, maxStage: 19 }).restart(), false);
 

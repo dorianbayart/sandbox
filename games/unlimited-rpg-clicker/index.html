@@ -29,9 +29,10 @@
   <main id="game">
     <header>
       <a class="back" href="#">← Modes</a>
-      <h1 id="mode-title"></h1>
-      <p id="stage"></p>
+      <p id="mode-title"></p>
+      <h1 id="stage"></h1>
       <p id="goal"></p>
+      <div id="progress" role="progressbar" aria-label="Stage progress"></div>
     </header>
     <div id="arena"><p id="toast" role="status"></p></div>
     <aside>
@@ -45,21 +46,19 @@
     <dialog id="gear-dialog" aria-labelledby="gear-heading">
       <header>
         <h2 id="gear-heading">Gear</h2>
-        <form method="dialog"><button>Close</button></form>
+        <button type="button" data-close>Close</button>
       </header>
-      <h3>Worn</h3>
-      <div id="gear-equipped" class="cells"></div>
       <h3>Bag</h3>
-      <div id="gear-bag" class="cells"></div>
+      <div id="gear-bag"></div>
       <div id="gear-detail"></div>
+      <h3 id="gear-slots-title"></h3>
+      <ul id="gear-slots"></ul>
     </dialog>
     <dialog id="restart-dialog" aria-labelledby="restart-heading">
-      <form method="dialog">
-        <h2 id="restart-heading">Restart this mode?</h2>
-        <p id="restart-text"></p>
-        <button value="cancel">Keep playing</button>
-        <button value="restart" class="primary">Restart</button>
-      </form>
+      <h2 id="restart-heading">Restart this mode?</h2>
+      <p id="restart-text"></p>
+      <button type="button" data-close>Keep playing</button>
+      <button id="restart-confirm" type="button" class="primary" data-close>Restart</button>
     </dialog>
   </main>
 
