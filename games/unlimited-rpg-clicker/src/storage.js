@@ -1,7 +1,9 @@
 const key = (modeId) => `unlimited-rpg-clicker:v1:${modeId}`;
 
-/** A damaged save must never break the game: keep only what is a sane number. */
+/** A damaged save must never break the game: numbers have to be sane. Items are checked by isItem. */
 const clean = (value) => {
+  if (Array.isArray(value)) return value.map(clean);
+  if (typeof value === 'string') return value;
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)

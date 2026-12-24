@@ -1,8 +1,11 @@
+import { POWERS } from './content/gear/powers.js';
 import { MODES } from './content/modes/index.js';
 import { Game } from './core/game.js';
+import { itemName } from './core/items.js';
 import { Input } from './input.js';
 import { loadSave, writeSave } from './storage.js';
 import { formatNumber } from './ui/format.js';
+import { GearPanel } from './ui/gear.js';
 import { Hud } from './ui/hud.js';
 import { renderMenu } from './ui/menu.js';
 import { Renderer } from './view/renderer.js';
@@ -19,10 +22,12 @@ let session = null; // { modeId, game } while a mode is open
 
 const renderer = await Renderer.create(arena, readTheme());
 const input = new Input(arena, renderer.camera, (point, reach) => session?.game.tap(point, reach));
+const gear = new GearPanel(document.body, { getGame: () => session.game, getTheme: () => renderer.theme });
 const hud = new Hud(document.body, {
   onBuy: (id) => session.game.buy(id),
   onRestart: () => {
     if (session.game.restart()) hud.notify('Back to stage 1, stronger.');
+    gear.reset();
     save();
   },
 });
@@ -31,10 +36,12 @@ const MESSAGES = {
   tankLost: () => 'Tank destroyed: you fall back.',
   bossEscaped: () => 'The boss got away: you fall back.',
   stage: ({ boss }) => boss && 'Boss!',
+  loot: ({ item }) => item.power && `Legendary! ${itemName(item)}: ${POWERS[item.power].text.toLowerCase()}`,
 };
 
 const onGameEvent = (event, data) => {
   renderer.handle(event, data);
+  if (event === 'loot') gear.onLoot(data.item);
   const message = MESSAGES[event]?.(data);
   if (message) hud.notify(message);
 };
@@ -54,10 +61,12 @@ const openMode = (modeId) => {
   renderer.clear();
   input.reset(game.mode.control === 'manual');
   hud.setMode(game.mode);
+  gear.reset();
   if (saved) payOffline(saved.savedAt);
 };
 
 const openMenu = () => {
+  if (session) gear.reset();
   session = null;
   document.body.dataset.screen = 'menu';
   renderMenu(modeList, readTheme());
@@ -72,7 +81,7 @@ const route = () => {
 };
 
 renderer.onFrame((elapsed) => {
-  if (!session || hud.isAsking) return;
+  if (!session || hud.isAsking || gear.isOpen) return;
   const { game } = session;
   const dt = Math.min(elapsed, MAX_FRAME);
   game.input = input.direction(game.tank);
@@ -85,7 +94,8 @@ new ResizeObserver(() => session?.game.resize(renderer.resize())).observe(arena)
 
 onThemeChange(() => {
   renderer.setTheme(readTheme());
-  if (!session) openMenu();
+  if (session) gear.refreshButton();
+  else openMenu();
 });
 
 let hiddenAt = 0;

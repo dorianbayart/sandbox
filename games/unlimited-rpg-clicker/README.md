@@ -11,6 +11,15 @@ Tap the mines, upgrade your tank, beat the bosses. No build step: PixiJS and ES 
 
 All modes: a timed boss every 5 stages, a restart bonus from stage 20, saves, offline earnings (50%, 8 hours at most).
 
+## Gear
+
+Enemies drop items, bosses always do. Three slots for any item, whatever its family, so something always stays out.
+The bag holds six more and scraps the worst one for gold when it overflows. A restart keeps what is worn, not the bag.
+
+Items are generated without end: family x level (the stage) x rarity x random affixes. Cannon, tap, armor, gold,
+critical and boss bonuses grow with the level forever; fire rate, range, blast radius and critical chance approach a
+maximum. Legendary items also have a power that changes how the game plays (Twin, Piercing, Explosive, Conductor, Overload).
+
 ## Controls
 
 | | Touch | Mouse | Keyboard |
@@ -41,6 +50,7 @@ src/
 | A projectile | `content/projectiles.js`: `onHit(game, shot, enemy)` decides of the effect, `game.enemiesWithin()` helps for an area |
 | A map | `content/maps.js`: `size` larger than the screen makes the camera scroll, `obstacles` stop bodies and shells |
 | A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward` |
+| A family of items, an affix, a legendary power | `content/gear/`: items drop with it at once, saves included |
 | A sprite | `view/sprites.js`, colours in `style.css` (`--game-*`) |
 
 Not there yet: with obstacles, enemies and the automatic tank go straight and slide along the walls. They need a

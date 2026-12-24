@@ -1,7 +1,10 @@
+import { RARITIES } from '../content/gear/rarities.js';
 import { MAPS } from '../content/maps.js';
 import { MODES } from '../content/modes/index.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { BALANCE } from './balance.js';
+import { Inventory } from './inventory.js';
+import { generateItem } from './items.js';
 import { distance, nearest } from './math.js';
 import { updateEnemies } from './systems/enemies.js';
 import { updateProjectiles } from './systems/projectiles.js';
@@ -21,6 +24,7 @@ const NEW_PROGRESS = {
   bestChain: 1,
   income: 0, // smoothed gold per second, pays the offline earnings
   levels: {},
+  gear: {}, // see Inventory
 };
 
 /**
@@ -40,7 +44,8 @@ export class Game {
   }
 
   start(progress) {
-    this.progress = { ...progress, levels: { ...progress.levels } };
+    this.inventory = new Inventory(progress.gear);
+    this.progress = { ...progress, levels: { ...progress.levels }, gear: this.inventory };
     this.earned = 0;
     this.projectiles = [];
     this.tank = createTank(this.world);
@@ -71,7 +76,7 @@ export class Game {
   stat(id) {
     const { value, boostedByCores } = UPGRADES[id];
     const boost = boostedByCores ? 1 + this.progress.cores * BALANCE.restart.damagePerCore : 1;
-    return value(this.level(id)) * boost;
+    return value(this.level(id)) * boost * (1 + this.inventory.bonus(id));
   }
 
   cost(id) {
@@ -85,6 +90,10 @@ export class Game {
 
   canBuy(id) {
     return !this.isMaxed(id) && this.progress.gold >= this.cost(id);
+  }
+
+  scrapValue({ level, rarity }) {
+    return Math.ceil(BALANCE.enemyGold(level) * BALANCE.loot.scrapKills * RARITIES[rarity].worth);
   }
 
   // --- Player actions ---
@@ -105,12 +114,20 @@ export class Game {
     this.mode.onTap(this, point, reach);
   }
 
-  /** Back to stage 1 without upgrades, for a permanent damage bonus. */
+  /** Sells an item of the bag. */
+  scrap(item) {
+    if (!this.inventory.remove(item)) return false;
+    this.progress.gold += this.scrapValue(item);
+    return true;
+  }
+
+  /** Back to stage 1 without upgrades nor bag, for a permanent damage bonus. The gear worn is kept. */
   restart() {
     const gain = this.coresOnRestart;
     if (!gain) return false;
     const { cores, bestStage, bestChain } = this.progress;
-    this.start({ ...NEW_PROGRESS, cores: cores + gain, bestStage, bestChain });
+    const gear = { equipped: this.inventory.equipped };
+    this.start({ ...NEW_PROGRESS, cores: cores + gain, bestStage, bestChain, gear });
     return true;
   }
 
@@ -132,13 +149,26 @@ export class Game {
   tapEnemy(point, reach) {
     const enemy = nearest(this.enemies, point);
     if (!enemy || distance(enemy, point) > enemy.radius + reach) return;
+    this.strike(enemy, this.stat('click'));
+  }
+
+  /** Damage of a tap: may be critical, and triggers the powers. */
+  strike(enemy, base) {
     const { chance, multiplier } = BALANCE.crit;
-    const crit = this.rng() < chance;
-    this.damage(enemy, this.stat('click') * (crit ? multiplier : 1), { crit });
+    const crit = this.rng() < chance + this.inventory.bonus('critChance');
+    const amount = base * (crit ? multiplier * (1 + this.inventory.bonus('critPower')) : 1);
+    this.damage(enemy, amount, { crit });
+    this.trigger('onTapHit', enemy, amount);
+  }
+
+  /** Calls a hook of the legendary powers worn. */
+  trigger(hook, ...args) {
+    for (const power of this.inventory.powers) power[hook]?.(this, ...args);
   }
 
   damage(enemy, amount, { crit = false, chain = 1 } = {}) {
     if (enemy.hp <= 0) return;
+    if (enemy.type.boss) amount *= 1 + this.inventory.bonus('boss');
     enemy.hp -= amount;
     enemy.flash = 0.08;
     enemy.chain = Math.max(enemy.chain, chain);
@@ -166,14 +196,24 @@ export class Game {
   kill(enemy) {
     const { progress, mode } = this;
     this.enemies.splice(this.enemies.indexOf(enemy), 1);
-    const gold = enemy.gold * (mode.reward?.(enemy) ?? 1);
+    const gold = enemy.gold * (mode.reward?.(enemy) ?? 1) * (1 + this.inventory.bonus('gold'));
     progress.gold += gold;
     this.earned += gold;
     progress.bestChain = Math.max(progress.bestChain, enemy.chain);
     progress.kills++;
     this.emit('kill', { x: enemy.x, y: enemy.y, enemy });
     mode.onKill?.(this, enemy);
+    this.trigger('onKill', enemy);
+    this.dropLoot(enemy);
     if (progress.kills >= this.quota) this.enterStage(progress.stage + 1);
+  }
+
+  dropLoot({ x, y, type }) {
+    if (!type.boss && this.rng() >= BALANCE.loot.perStage / this.mode.killsPerStage) return;
+    const item = generateItem({ mode: this.mode, level: this.progress.stage, fromBoss: type.boss, rng: this.rng });
+    const discarded = this.inventory.add(item);
+    if (discarded) this.progress.gold += this.scrapValue(discarded);
+    if (discarded !== item) this.emit('loot', { x, y, item });
   }
 
   enterStage(stage) {

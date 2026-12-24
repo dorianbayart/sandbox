@@ -8,10 +8,12 @@ const fly = (game, shot, dt) => {
   if (!isInside(game.world, shot) || obstacleAt(game.world, shot, shot.radius)) shot.life = 0;
   if (shot.life <= 0) return;
 
-  const enemy = game.enemies.find((e) => distance(e, shot) < e.radius + shot.radius);
+  const enemy = game.enemies.find((e) => !shot.hit.has(e) && distance(e, shot) < e.radius + shot.radius);
   if (!enemy) return;
-  shot.life = 0;
+  shot.hit.add(enemy);
+  if (shot.pierce-- <= 0) shot.life = 0;
   shot.type.onHit(game, shot, enemy);
+  game.trigger('onShellHit', shot, enemy);
 };
 
 export const updateProjectiles = (game, dt) => {

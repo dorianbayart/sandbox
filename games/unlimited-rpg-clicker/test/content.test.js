@@ -5,6 +5,8 @@ import { MAPS } from '../src/content/maps.js';
 import { MODES } from '../src/content/modes/index.js';
 import { PROJECTILES } from '../src/content/projectiles.js';
 import { UPGRADES } from '../src/content/upgrades.js';
+import { AFFIXES } from '../src/content/gear/affixes.js';
+import { BASES } from '../src/content/gear/bases.js';
 import { SPRITES } from '../src/view/sprites.js';
 
 test('modes only refer to content that exists', () => {
@@ -21,6 +23,13 @@ test('modes only refer to content that exists', () => {
 
 test('enemies and projectiles have a sprite', () => {
   for (const { sprite } of [...Object.values(ENEMIES), ...Object.values(PROJECTILES)]) assert.ok(SPRITES[sprite], sprite);
+});
+
+test('families of items have a sprite and a main affix', () => {
+  for (const [id, { sprite, main }] of Object.entries(BASES)) {
+    assert.ok(SPRITES[sprite], id);
+    assert.ok(AFFIXES[main], id);
+  }
 });
 
 test('sprites are rectangles made of known characters', () => {

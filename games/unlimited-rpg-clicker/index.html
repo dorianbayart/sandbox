@@ -35,10 +35,24 @@
     </header>
     <div id="arena"><p id="toast" role="status"></p></div>
     <aside>
-      <p class="gold"><b id="gold">0</b> gold</p>
+      <div class="purse">
+        <p class="gold"><b id="gold">0</b> gold</p>
+        <button id="gear-button" type="button"><span id="gear-new">Gear</span><span id="gear-worn"></span></button>
+      </div>
       <div id="shop"></div>
       <button id="restart" type="button" disabled></button>
     </aside>
+    <dialog id="gear-dialog" aria-labelledby="gear-heading">
+      <header>
+        <h2 id="gear-heading">Gear</h2>
+        <form method="dialog"><button>Close</button></form>
+      </header>
+      <h3>Worn</h3>
+      <div id="gear-equipped" class="cells"></div>
+      <h3>Bag</h3>
+      <div id="gear-bag" class="cells"></div>
+      <div id="gear-detail"></div>
+    </dialog>
     <dialog id="restart-dialog" aria-labelledby="restart-heading">
       <form method="dialog">
         <h2 id="restart-heading">Restart this mode?</h2>

@@ -60,6 +60,7 @@ test('health, gold and prices grow without end', () => {
 
 test('a chain spreads to the neighbours and pays more', () => {
   const game = create('chain-reaction');
+  game.rng = () => 0.99; // no critical, no loot
   game.spawnDelay = 100;
   game.tank.reload = 100;
   const mines = [100, 150, 200].map((x) => addEnemy(game, 'mine', x, 100));

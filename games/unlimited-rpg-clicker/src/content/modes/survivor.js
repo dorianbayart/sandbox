@@ -21,12 +21,12 @@ export const survivor = {
     const { tank } = game;
     game.emit('explosion', { x: tank.x, y: tank.y, radius: WAVE.radius });
     for (const enemy of game.enemiesWithin(tank, WAVE.radius)) {
-      if (!enemy.type.heavy) {
+      if (!enemy.type.boss) {
         const angle = angleTo(tank, enemy);
         enemy.x += Math.cos(angle) * WAVE.push;
         enemy.y += Math.sin(angle) * WAVE.push;
       }
-      game.damage(enemy, game.stat('click') * WAVE.damage);
+      game.strike(enemy, game.stat('click') * WAVE.damage);
     }
   },
 };
