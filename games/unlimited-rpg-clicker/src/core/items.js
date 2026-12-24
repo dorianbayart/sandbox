@@ -21,14 +21,16 @@ const fits = (mode, affixId) => {
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
-const pickRarity = (fromBoss, rng) =>
+const pickRarity = (level, fromBoss, rng) =>
   pickWeighted(
-    Object.entries(RARITIES).map(([id, { weight, bossWeight }]) => ({ id, weight: fromBoss ? bossWeight : weight })),
+    Object.entries(RARITIES)
+      .filter(([, { from }]) => level >= from)
+      .map(([id, { weight, bossWeight }]) => ({ id, weight: fromBoss ? bossWeight : weight })),
     rng,
   ).id;
 
 export const generateItem = ({ mode, level, fromBoss = false, rarity, rng }) => {
-  rarity ??= pickRarity(fromBoss, rng);
+  rarity ??= pickRarity(level, fromBoss, rng);
   const base = pick(Object.keys(BASES).filter((id) => fits(mode, BASES[id].main)), rng);
   const { main } = BASES[base];
   const pool = Object.keys(AFFIXES).filter((id) => id !== main && fits(mode, id));

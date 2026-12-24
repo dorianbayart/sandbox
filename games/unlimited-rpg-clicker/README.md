@@ -16,7 +16,7 @@ All modes: a timed boss every 5 stages, a restart bonus from stage 20, saves, of
 Enemies drop items, bosses always do. Three slots for any item, whatever its family, so something always stays out.
 The bag holds six more and scraps the worst one for gold when it overflows. A restart keeps what is worn, not the bag.
 
-Items are generated without end: family x level (the stage) x rarity x random affixes. Cannon, tap, armor, gold,
+Epic items start at stage 10, legendary ones at stage 20. Items are generated without end: family x level (the stage) x rarity x random affixes. Cannon, tap, armor, gold,
 critical and boss bonuses grow with the level forever; fire rate, range, blast radius and critical chance approach a
 maximum. Legendary items also have a power that changes how the game plays (Twin, Piercing, Explosive, Conductor, Overload).
 
