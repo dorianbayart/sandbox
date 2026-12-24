@@ -60,6 +60,12 @@ export class Game {
     return this.progress.stage % BALANCE.bossEvery === 0;
   }
 
+  /** 0 to 1. A boss not there yet is a boss in full health. */
+  get bossHealth() {
+    const boss = this.enemies.find(({ type }) => type.boss);
+    return boss ? Math.max(0, boss.hp / boss.maxHp) : 1;
+  }
+
   get quota() {
     return this.isBossStage ? 1 : this.mode.killsPerStage;
   }

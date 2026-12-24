@@ -1,7 +1,8 @@
 import { UPGRADES } from '../content/upgrades.js';
 import { BALANCE } from '../core/balance.js';
-import { h, setText } from './dom.js';
+import { h, setText, wireDialog } from './dom.js';
 import { formatNumber } from './format.js';
+import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
 
@@ -11,8 +12,7 @@ export class Hud {
     const find = (id) => root.querySelector(`#${id}`);
     this.title = find('mode-title');
     this.gold = find('gold');
-    this.stage = find('stage');
-    this.goal = find('goal');
+    this.stageBar = new StageBar(root);
     this.shop = find('shop');
     this.restart = find('restart');
     this.toast = find('toast');
@@ -20,10 +20,8 @@ export class Hud {
     this.dialogText = find('restart-text');
     this.onBuy = onBuy;
     this.restart.onclick = () => this.dialog.showModal();
-    this.dialog.onclose = () => {
-      if (this.dialog.returnValue === 'restart') onRestart();
-      this.dialog.returnValue = '';
-    };
+    wireDialog(this.dialog);
+    find('restart-confirm').onclick = onRestart;
   }
 
   /** True while the restart dialog is open: the game waits. */
@@ -61,8 +59,7 @@ export class Hud {
   render(game) {
     const { progress } = game;
     setText(this.gold, formatNumber(progress.gold));
-    setText(this.stage, `Stage ${progress.stage}`);
-    setText(this.goal, game.isBossStage ? `Boss, ${Math.ceil(game.bossTime)}s` : `${progress.kills}/${game.quota}`);
+    this.stageBar.render(game);
 
     for (const { id, button, price, value } of this.items) {
       const { format = formatNumber } = UPGRADES[id];

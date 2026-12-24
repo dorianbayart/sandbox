@@ -21,10 +21,6 @@ export class Inventory {
     return this.equipped.length < SLOTS;
   }
 
-  get hasBagRoom() {
-    return this.bag.length < BAG_SIZE;
-  }
-
   bonus(id) {
     return this.bonuses[id] ?? 0;
   }
@@ -55,15 +51,6 @@ export class Inventory {
     if (from < 0 || to < 0 || to >= SLOTS) return false;
     this.bag.splice(from, 1, ...(replaced ? [replaced] : []));
     this.equipped[to] = item;
-    this.refresh();
-    return true;
-  }
-
-  unequip(item) {
-    const index = this.equipped.indexOf(item);
-    if (index < 0 || !this.hasBagRoom) return false;
-    this.equipped.splice(index, 1);
-    this.bag.push(item);
     this.refresh();
     return true;
   }
