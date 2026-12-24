@@ -1,7 +1,4 @@
 export const bossRush = {
-  label: 'Boss Rush',
-  tagline: 'Beat the bosses', // the rule in short, for the menu on phones
-  rule: 'Tap the enemies to help your tank. Every 5th stage is a boss: beat it in 30 seconds, and tap its shots before they hit you.',
   icon: ['boss'],
   map: 'field',
   control: 'auto',

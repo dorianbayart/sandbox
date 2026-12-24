@@ -1,4 +1,7 @@
-const key = (modeId) => `unlimited-rpg-clicker:v1:${modeId}`;
+const PREFIX = 'unlimited-rpg-clicker:v1:';
+const LANGUAGE = `${PREFIX}language`;
+
+const key = (modeId) => `${PREFIX}${modeId}`;
 
 /** A damaged save must never break the game: numbers have to be sane. Items are checked by isItem. */
 const clean = (value) => {
@@ -29,5 +32,22 @@ export const writeSave = (modeId, progress) => {
     localStorage.setItem(key(modeId), JSON.stringify({ progress, savedAt: Date.now() }));
   } catch {
     // Private mode or full storage: the game goes on without saving.
+  }
+};
+
+/** The language picked by the player, or null. */
+export const loadLanguage = () => {
+  try {
+    return localStorage.getItem(LANGUAGE);
+  } catch {
+    return null;
+  }
+};
+
+export const writeLanguage = (id) => {
+  try {
+    localStorage.setItem(LANGUAGE, id);
+  } catch {
+    // Same as writeSave.
   }
 };

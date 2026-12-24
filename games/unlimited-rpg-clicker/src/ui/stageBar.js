@@ -1,4 +1,5 @@
 import { clamp } from '../core/math.js';
+import { t } from '../i18n/index.js';
 import { h, setText } from './dom.js';
 
 /** Stage number and progress: one segment per kill, or the health of the boss in a single one. */
@@ -13,8 +14,8 @@ export class StageBar {
   render(game) {
     const { isBossStage, quota, progress } = game;
     const value = isBossStage ? game.bossHealth : progress.kills;
-    setText(this.stage, `Stage ${progress.stage}`);
-    setText(this.goal, isBossStage ? `Boss ${Math.ceil(game.bossTime)}s` : `${progress.kills}/${quota}`);
+    setText(this.stage, t.hud.stage(progress.stage));
+    setText(this.goal, isBossStage ? t.hud.bossTime(Math.ceil(game.bossTime)) : `${progress.kills}/${quota}`);
 
     if (this.fills.length !== quota) this.build(quota);
     this.bar.classList.toggle('boss', isBossStage);
