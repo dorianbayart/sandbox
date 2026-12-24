@@ -1,11 +1,11 @@
-import { POWERS } from './content/gear/powers.js';
 import { MODES } from './content/modes/index.js';
 import { Game } from './core/game.js';
-import { itemName } from './core/items.js';
+import { itemName, preferredLanguage, setLanguage, t } from './i18n/index.js';
 import { Input } from './input.js';
-import { loadSave, writeSave } from './storage.js';
+import { loadLanguage, loadSave, writeLanguage, writeSave } from './storage.js';
 import { GearPanel } from './ui/gear.js';
 import { Hud } from './ui/hud.js';
+import { renderLanguagePicker, translatePage } from './ui/language.js';
 import { renderMenu } from './ui/menu.js';
 import { Renderer } from './view/renderer.js';
 import { onThemeChange, readTheme } from './view/theme.js';
@@ -16,6 +16,10 @@ const AWAY_MIN_SECONDS = 60; // shorter, it is paid without a message
 
 const arena = document.querySelector('#arena');
 const modeList = document.querySelector('#modes');
+const languagePicker = document.querySelector('#language');
+
+setLanguage(loadLanguage() ?? preferredLanguage(navigator.languages));
+translatePage(); // before the await below: the page is already visible
 
 let session = null; // { modeId, game } while a mode is open
 
@@ -26,15 +30,15 @@ const hud = new Hud(document.body, {
   onBuy: (id) => session.game.buy(id),
   onNewRun: () => session.game.newRun(),
   onRestart: () => {
-    if (session.game.restart()) hud.notify('Back to stage 1, stronger.');
+    if (session.game.restart()) hud.notify(t.restart.done);
     gear.reset();
     save();
   },
 });
 
 const MESSAGES = {
-  stage: ({ boss }) => boss && 'Boss!',
-  loot: ({ item }) => item.power && `Legendary! ${itemName(item)}: ${POWERS[item.power].text.toLowerCase()}`,
+  stage: ({ boss }) => boss && t.hud.bossArrives,
+  loot: ({ item }) => item.power && t.hud.legendary(itemName(item), t.gear.powers[item.power].text),
 };
 
 const onGameEvent = (event, data) => {
@@ -74,7 +78,7 @@ const openMode = (modeId) => {
   session = { modeId, game };
   renderer.clear();
   input.reset(game.mode.control === 'manual');
-  hud.setMode(game.mode);
+  hud.setMode(modeId, game.mode);
   gear.reset();
   if (saved) payOffline(saved.savedAt);
 };
@@ -85,6 +89,16 @@ const openMenu = () => {
   session = null;
   document.body.dataset.screen = 'menu';
   renderMenu(modeList, readTheme());
+  renderLanguagePicker(languagePicker, pickLanguage);
+};
+
+/** Only from the menu: the texts of a mode are set when it opens. */
+const pickLanguage = (id) => {
+  setLanguage(id);
+  writeLanguage(id);
+  translatePage();
+  openMenu();
+  languagePicker.querySelector('[aria-pressed="true"]').focus();
 };
 
 /** The hash is the current screen, so that the back button of a phone returns to the menu. */

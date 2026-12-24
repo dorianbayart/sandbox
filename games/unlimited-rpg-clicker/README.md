@@ -15,6 +15,8 @@ for one hour at most, both improved by gear).
 A destroyed tank or a boss that gets away is a defeat: it costs 10 stages, and in Survivor it ends the run (worn gear,
 cores and records stay). The tank repairs slowly, and nothing heals it before a boss.
 
+In English and French: the menu has the setting, and the language of the browser is the default.
+
 ## Gear
 
 Enemies drop items, bosses always do. Three slots for any item, whatever its family, so something always stays out.
@@ -39,6 +41,7 @@ src/
   content/   what the game is made of: modes, enemies, behaviors, projectiles, maps, upgrades
   view/      PixiJS: reads the state, never changes it. Sprites are text in sprites.js
   ui/        HTML: menu, HUD
+  i18n/      every text of the game, one file per language
   input.js   pointers and keys -> taps and a direction
   main.js    wires everything, the URL hash is the current screen
 ```
@@ -55,6 +58,7 @@ src/
 | A map | `content/maps.js`: `size` larger than the screen makes the camera scroll, `obstacles` stop bodies and shells |
 | A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward` |
 | A family of items, an affix, a legendary power | `content/gear/`: items drop with it at once, saves included |
+| A text, a language | `i18n/`: one file per language, all with the same keys. Everything above needs its name there, and `npm test` says what is missing |
 | A sprite | `view/sprites.js`, colours in `style.css` (`--game-*`) |
 
 Not there yet: with obstacles, enemies and the automatic tank go straight and slide along the walls. They need a

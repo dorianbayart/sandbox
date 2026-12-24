@@ -19,59 +19,62 @@
 <body data-screen="menu">
 
   <main id="menu">
-    <a class="back" href="../../">← Sandbox</a>
+    <nav>
+      <a class="back" href="../../">← Sandbox</a>
+      <div id="language" role="group" data-t-label="menu.language"></div>
+    </nav>
     <h1>Unlimited RPG Clicker</h1>
-    <p>Pick a mode. Each one keeps its own progress, and earns a little gold while you are away.</p>
+    <p data-t="menu.intro"></p>
     <ul id="modes"></ul>
     <footer>© 2026 <a href="https://github.com/dorianbayart">0xDBA</a></footer>
   </main>
 
   <main id="game">
     <header>
-      <a class="back" href="#">← Modes</a>
+      <a class="back" href="#" data-t="hud.back"></a>
       <p id="mode-title"></p>
       <h1 id="stage"></h1>
       <p id="goal"></p>
-      <div id="progress" role="progressbar" aria-label="Stage progress"></div>
+      <div id="progress" role="progressbar" data-t-label="hud.stageProgress"></div>
     </header>
     <div id="arena"><p id="toast" role="status"></p>
       <div id="defeat" role="alert" hidden>
         <h2 id="defeat-title"></h2>
         <p id="defeat-stages"></p>
         <p id="defeat-text"></p>
-        <button id="new-run" type="button">New run</button>
+        <button id="new-run" type="button" data-t="defeat.newRun"></button>
       </div>
     </div>
     <aside>
       <div class="purse">
-        <p class="gold"><b id="gold">0</b> gold</p>
-        <button id="gear-button" type="button"><span id="gear-new">Gear</span><span id="gear-worn"></span></button>
+        <p class="gold"><b id="gold">0</b> <span data-t="hud.gold"></span></p>
+        <button id="gear-button" type="button"><span id="gear-new"></span><span id="gear-worn"></span></button>
       </div>
       <div id="shop"></div>
       <button id="restart" type="button" disabled></button>
     </aside>
     <dialog id="gear-dialog" aria-labelledby="gear-heading">
       <header>
-        <h2 id="gear-heading">Gear</h2>
-        <button type="button" data-close>Close</button>
+        <h2 id="gear-heading" data-t="gear.title"></h2>
+        <button type="button" data-close data-t="gear.close"></button>
       </header>
-      <h3>Bag</h3>
+      <h3 data-t="gear.bag"></h3>
       <div id="gear-bag"></div>
       <div id="gear-detail"></div>
       <h3 id="gear-slots-title"></h3>
       <ul id="gear-slots"></ul>
     </dialog>
     <dialog id="away-dialog" aria-labelledby="away-heading">
-      <h2 id="away-heading">Welcome back</h2>
+      <h2 id="away-heading" data-t="away.title"></h2>
       <p id="away-gold"></p>
       <p id="away-text"></p>
-      <button type="button" class="primary" data-close>Continue</button>
+      <button type="button" class="primary" data-close data-t="away.continue"></button>
     </dialog>
     <dialog id="restart-dialog" aria-labelledby="restart-heading">
-      <h2 id="restart-heading">Restart this mode?</h2>
+      <h2 id="restart-heading" data-t="restart.title"></h2>
       <p id="restart-text"></p>
-      <button type="button" data-close>Keep playing</button>
-      <button id="restart-confirm" type="button" class="primary" data-close>Restart</button>
+      <button type="button" data-close data-t="restart.cancel"></button>
+      <button id="restart-confirm" type="button" class="primary" data-close data-t="restart.confirm"></button>
     </dialog>
   </main>
 

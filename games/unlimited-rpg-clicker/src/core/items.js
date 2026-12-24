@@ -72,13 +72,3 @@ export const sumBonuses = (items) => {
 
 /** Rough value: decides what leaves a full bag, and the price of scrap. */
 export const itemWorth = ({ level, rarity }) => (level + 5) * RARITIES[rarity].worth;
-
-export const itemName = ({ base, affixes: [, second, third], power }) =>
-  [
-    power && POWERS[power].label,
-    second && AFFIXES[second.id].prefix,
-    BASES[base].label,
-    third && AFFIXES[third.id].suffix,
-  ]
-    .filter(Boolean)
-    .join(' ');

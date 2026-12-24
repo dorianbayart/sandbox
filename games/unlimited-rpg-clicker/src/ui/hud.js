@@ -1,12 +1,12 @@
 import { UPGRADES } from '../content/upgrades.js';
 import { BALANCE } from '../core/balance.js';
+import { t } from '../i18n/index.js';
 import { h, setText, wireDialog } from './dom.js';
-import { formatDuration, formatNumber } from './format.js';
+import { formatDuration, formatNumber, STAT_FORMATS } from './format.js';
 import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
 const DEFEAT_MS = 4500;
-const REASONS = { tank: 'Tank destroyed', boss: 'The boss got away' };
 
 /** Gold, stage, shop and restart, around the arena. */
 export class Hud {
@@ -46,7 +46,8 @@ export class Hud {
     return this.dialog.open || this.awayDialog.open;
   }
 
-  setMode({ label, rule, shop }) {
+  setMode(modeId, { shop }) {
+    const { label, rule } = t.modes[modeId];
     this.title.textContent = label;
     this.items = shop.map((id) => this.createItem(id));
     this.shop.replaceChildren(...this.items.map(({ button }) => button));
@@ -63,16 +64,19 @@ export class Hud {
 
   /** Waits for the player: they have just come back, and must not miss it nor be attacked. */
   showAway({ gold, away, paid, rate }) {
-    const limit = away > paid ? `, paid for ${formatDuration(paid)} at most` : '';
-    this.awayGold.textContent = `+${formatNumber(gold)} gold`;
-    this.awayText.textContent = `Earned while you were away for ${formatDuration(away)}${limit}, at ${Math.round(rate * 100)}% of your income. Some gear improves both.`;
+    this.awayGold.textContent = t.away.gold(formatNumber(gold));
+    this.awayText.textContent = t.away.text({
+      away: formatDuration(away),
+      paid: away > paid ? formatDuration(paid) : '',
+      rate: t.percent(Math.round(rate * 100)),
+    });
     if (!this.awayDialog.open) this.awayDialog.showModal();
   }
 
   createItem(id) {
     const price = h('b');
     const value = h('small');
-    const button = h('button', { type: 'button', className: 'upgrade' }, h('span', {}, UPGRADES[id].label), price, value);
+    const button = h('button', { type: 'button', className: 'upgrade' }, h('span', {}, t.upgrades[id]), price, value);
     button.onclick = () => {
       if (this.onBuy(id)) return;
       button.classList.remove('refused');
@@ -91,20 +95,19 @@ export class Hud {
 
   /** Large, but not blocking: a game left alone has to go on. */
   showDefeat({ reason, from, to }) {
-    const lost = from - to;
     this.openDefeat({
-      title: REASONS[reason],
-      stages: `Stage ${from} → ${to}`,
-      text: lost ? `You lost ${lost} ${lost > 1 ? 'stages' : 'stage'}.` : 'You start the stage again.',
+      title: t.defeat.reasons[reason],
+      stages: t.defeat.stages(from, to),
+      text: t.defeat.lost(from - to),
     });
     this.defeatTimer = setTimeout(() => this.hideDefeat(), DEFEAT_MS);
   }
 
   /** Stays until the player starts again. The shop and the gear can still be used. */
   showGameOver({ reason, stage, bestStage, cores }) {
-    const record = stage >= bestStage ? 'Your best run so far.' : `Your best: stage ${bestStage}.`;
-    const bonus = cores ? ` You earn ${cores} cores for the next runs.` : '';
-    this.openDefeat({ title: 'Game over', stages: `${REASONS[reason]} at stage ${stage}`, text: `${record}${bonus} You keep the gear you wear.` });
+    const { gameOver, at, record, best, cores: earned, gearKept } = t.defeat;
+    const text = [stage >= bestStage ? record : best(bestStage), cores && earned(cores), gearKept].filter(Boolean).join(' ');
+    this.openDefeat({ title: gameOver, stages: at(reason, stage), text });
     this.newRun.hidden = false;
   }
 
@@ -129,16 +132,15 @@ export class Hud {
     this.stageBar.render(game);
 
     for (const { id, button, price, value } of this.items) {
-      const { format = formatNumber } = UPGRADES[id];
-      setText(price, game.isMaxed(id) ? 'Max' : formatNumber(game.cost(id)));
-      setText(value, `Lv ${game.level(id)}, ${format(game.stat(id))}`);
+      setText(price, game.isMaxed(id) ? t.hud.max : formatNumber(game.cost(id)));
+      setText(value, t.hud.level(game.level(id), STAT_FORMATS[UPGRADES[id].format ?? 'compact'](game.stat(id))));
       button.classList.toggle('affordable', game.canBuy(id));
     }
 
     const cores = game.coresOnRestart;
     this.restart.disabled = !cores;
-    setText(this.restart, cores ? `Restart for +${cores} cores` : `Restart bonus from stage ${BALANCE.restart.fromStage}`);
+    setText(this.restart, cores ? t.restart.button(cores) : t.restart.locked(BALANCE.restart.fromStage));
     const percent = Math.round(cores * BALANCE.restart.damagePerCore * 100);
-    setText(this.dialogText, `You go back to stage 1 and lose your gold, your upgrades and your bag. You keep the gear you wear, and +${percent}% damage for good.`);
+    setText(this.dialogText, t.restart.text(t.percent(percent)));
   }
 }

@@ -5,7 +5,8 @@ import { BASES } from '../src/content/gear/bases.js';
 import { MODES } from '../src/content/modes/index.js';
 import { Game } from '../src/core/game.js';
 import { BAG_SIZE, Inventory, SLOTS } from '../src/core/inventory.js';
-import { generateItem, isItem, itemBonuses, itemName } from '../src/core/items.js';
+import { generateItem, isItem, itemBonuses } from '../src/core/items.js';
+import { itemName, t } from '../src/i18n/index.js';
 import { seededRng } from '../src/core/math.js';
 import { createEnemy } from '../src/core/systems/spawning.js';
 
@@ -27,7 +28,7 @@ test('generated items are valid, named, and useful in their mode', () => {
     for (let i = 0; i < 500; i++) {
       const item = generateItem({ mode, level: 1 + i * 10, fromBoss: i % 2 === 0, rng });
       assert.ok(isItem(item));
-      assert.ok(itemName(item).includes(BASES[item.base].label));
+      assert.ok(itemName(item).includes(t.gear.bases[item.base]));
       const ids = item.affixes.map(({ id }) => id);
       assert.equal(new Set(ids).size, ids.length);
       for (const id of ids) assert.ok(!AFFIXES[id].needs || mode.shop.includes(AFFIXES[id].needs), id);

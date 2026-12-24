@@ -1,5 +1,5 @@
 import { BitmapText, Container, Graphics } from '../../pixi.min.mjs';
-import { itemName } from '../core/items.js';
+import { itemName } from '../i18n/index.js';
 import { formatNumber } from '../ui/format.js';
 
 const MAX_TEXTS = 60;

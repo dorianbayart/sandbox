@@ -1,25 +1,18 @@
-import { AFFIXES } from '../content/gear/affixes.js';
 import { BASES } from '../content/gear/bases.js';
-import { POWERS } from '../content/gear/powers.js';
-import { RARITIES } from '../content/gear/rarities.js';
 import { BAG_SIZE, SLOTS } from '../core/inventory.js';
-import { itemBonuses, itemName } from '../core/items.js';
+import { itemBonuses } from '../core/items.js';
+import { itemName, t } from '../i18n/index.js';
 import { spriteCanvas } from '../view/sprites.js';
 import { h, setText, wireDialog } from './dom.js';
-import { formatNumber } from './format.js';
+import { formatBonus, formatNumber } from './format.js';
 
-const signed = (value) => {
-  const percent = Math.abs(value * 100);
-  return `${value < 0 ? '−' : '+'}${percent < 10 ? percent.toFixed(1) : formatNumber(percent)}%`;
-};
-
-const describe = (id, value) => `${signed(value)} ${AFFIXES[id].label}`;
+const describe = (id, value) => `${formatBonus(value)} ${t.gear.affixes[id].label}`;
 
 /** Breaks between the effects, never inside one. */
 const line = (texts, className = '') => h('p', { className }, ...texts.flatMap((text) => [h('span', {}, text), ' ']));
 
 const effects = (item) => [
-  ...(item.power ? [line([POWERS[item.power].text], 'power')] : []),
+  ...(item.power ? [line([t.gear.powers[item.power].text], 'power')] : []),
   line(itemBonuses(item).map(({ id, value }) => describe(id, value))),
 ];
 
@@ -99,7 +92,7 @@ export class GearPanel {
     const { equipped, bag } = this.inventory;
     this.worn.replaceChildren(...Array.from({ length: SLOTS }, (_, i) => this.cell('i', equipped[i])));
     const fresh = bag.filter((item) => this.unseen.has(item)).length;
-    setText(this.badge, fresh ? `${fresh} new` : 'Gear');
+    setText(this.badge, fresh ? t.gear.fresh(fresh) : t.gear.title);
     this.badge.classList.toggle('fresh', fresh > 0);
   }
 
@@ -107,16 +100,14 @@ export class GearPanel {
 
   render() {
     const { equipped, bag } = this.inventory;
-    setText(this.slotsTitle, this.selected ? 'Swap it with' : 'You wear');
+    setText(this.slotsTitle, this.selected ? t.gear.swapWith : t.gear.worn);
     this.slots.replaceChildren(...Array.from({ length: SLOTS }, (_, i) => this.slot(equipped[i])));
     this.bag.replaceChildren(...Array.from({ length: BAG_SIZE }, (_, i) => this.bagCell(bag[i])));
     this.detail.replaceChildren(...(this.selected ? this.selectedCard(this.selected) : [h('p', {}, this.hint())]));
   }
 
   hint() {
-    return this.inventory.bag.length
-      ? 'Tap an item to compare it with what you wear.'
-      : 'Your bag is empty. Enemies drop items, and bosses always do.';
+    return this.inventory.bag.length ? t.gear.hint : t.gear.empty;
   }
 
   cell(tag, item) {
@@ -135,7 +126,7 @@ export class GearPanel {
     cell.type = 'button';
     cell.classList.toggle('fresh', this.unseen.has(item));
     cell.ariaPressed = String(isSelected);
-    cell.ariaLabel = `${itemName(item)}, ${RARITIES[item.rarity].label}, level ${item.level}`;
+    cell.ariaLabel = `${itemName(item)}, ${t.gear.rarityLevel(item.rarity, item.level)}`;
     cell.onclick = () => this.select(isSelected ? null : item);
     return cell;
   }
@@ -143,13 +134,13 @@ export class GearPanel {
   /** What is worn there or, once an item is picked, what would change. */
   slot(worn) {
     const { selected } = this;
-    const name = h('h4', {}, worn ? itemName(worn) : 'Empty slot');
+    const name = h('h4', {}, worn ? itemName(worn) : t.gear.emptySlot);
     const body = selected ? this.changes(selected, worn) : worn ? [this.rarity(worn), ...effects(worn)] : [];
     const row = h('li', { className: 'slot' }, this.cell('i', worn), h('div', {}, name, ...body));
     row.classList.toggle('just-worn', Boolean(worn) && worn === this.justWorn);
     if (selected) {
-      const button = h('button', { type: 'button', className: 'primary' }, worn ? 'Swap' : 'Equip');
-      button.ariaLabel = worn ? `Swap ${itemName(worn)} for ${itemName(selected)}` : `Equip ${itemName(selected)}`;
+      const button = h('button', { type: 'button', className: 'primary' }, worn ? t.gear.swap : t.gear.equip);
+      button.ariaLabel = worn ? t.gear.swapLabel(itemName(worn), itemName(selected)) : t.gear.equipLabel(itemName(selected));
       button.onclick = () => this.swap(worn);
       row.append(button);
     }
@@ -157,7 +148,7 @@ export class GearPanel {
   }
 
   rarity(item) {
-    const label = h('small', { className: 'rarity' }, `${RARITIES[item.rarity].label}, level ${item.level}`);
+    const label = h('small', { className: 'rarity' }, t.gear.rarityLevel(item.rarity, item.level));
     label.dataset.rarity = item.rarity;
     return label;
   }
@@ -169,15 +160,15 @@ export class GearPanel {
     const gains = list((value) => value > 0);
     const losses = list((value) => value < 0);
     if (item.power !== worn?.power) {
-      if (item.power) gains.unshift(`${POWERS[item.power].label} power`);
-      if (worn?.power) losses.unshift(`${POWERS[worn.power].label} power lost`);
+      if (item.power) gains.unshift(t.gear.powerGained(item.power));
+      if (worn?.power) losses.unshift(t.gear.powerLost(worn.power));
     }
-    if (!gains.length && !losses.length) return [line(['No change'])];
+    if (!gains.length && !losses.length) return [line([t.gear.noChange])];
     return [...(gains.length ? [line(gains, 'gain')] : []), ...(losses.length ? [line(losses, 'loss')] : [])];
   }
 
   selectedCard(item) {
-    const scrap = h('button', { type: 'button' }, 'Scrap ', h('small', {}, `+${formatNumber(this.getGame().scrapValue(item))} gold`));
+    const scrap = h('button', { type: 'button' }, `${t.gear.scrap} `, h('small', {}, t.gear.scrapGold(formatNumber(this.getGame().scrapValue(item)))));
     scrap.onclick = () => this.scrap();
     return [h('div', {}, h('h4', {}, itemName(item)), this.rarity(item), ...effects(item)), scrap];
   }

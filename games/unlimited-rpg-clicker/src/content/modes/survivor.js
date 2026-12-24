@@ -3,9 +3,6 @@ import { angleTo } from '../../core/math.js';
 const WAVE = { radius: 110, push: 60, damage: 3 };
 
 export const survivor = {
-  label: 'Survivor',
-  tagline: 'Drive and stay alive', // the rule in short, for the menu on phones
-  rule: 'Drive the tank, everything hunts you. Tap anywhere to push the enemies away. One defeat ends the run.',
   icon: ['tank', 'turret'],
   map: 'field',
   control: 'manual',
