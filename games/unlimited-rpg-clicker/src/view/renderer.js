@@ -1,0 +1,135 @@
+import { Application, Container, Graphics, Sprite } from '../../pixi.min.mjs';
+import { TAU } from '../core/math.js';
+import { Camera } from './camera.js';
+import { Effects } from './effects.js';
+import { SpriteLayer } from './spriteLayer.js';
+import { createTextures, destroyTextures } from './textures.js';
+
+const TANK_PIXEL = 2;
+
+/** Draws the state of a Game. Never changes it. */
+export class Renderer {
+  static async create(parent, theme) {
+    const app = new Application();
+    await app.init({
+      resizeTo: parent,
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 3),
+    });
+    parent.append(app.canvas);
+    return new Renderer(app, theme);
+  }
+
+  constructor(app, theme) {
+    this.app = app;
+    this.canvas = app.canvas;
+    this.camera = new Camera();
+
+    // From the ground up: the order of the layers is the order of the drawing.
+    this.world = app.stage.addChild(new Container());
+    this.ground = this.world.addChild(new Graphics());
+    this.enemies = this.world.addChild(new SpriteLayer());
+    this.projectiles = this.world.addChild(new SpriteLayer());
+    this.tank = this.world.addChild(new Container());
+    this.gauges = this.world.addChild(new Graphics());
+    this.effects = this.world.addChild(new Effects());
+
+    this.hull = this.tank.addChild(new Sprite());
+    this.turret = this.tank.addChild(new Sprite());
+    this.hull.scale.set(TANK_PIXEL);
+    this.turret.scale.set(TANK_PIXEL);
+
+    this.setTheme(theme);
+  }
+
+  setTheme(theme) {
+    const old = this.textures;
+    this.theme = theme;
+    this.textures = createTextures(this.app.renderer, theme);
+    for (const [sprite, id] of [[this.hull, 'tank'], [this.turret, 'turret']]) {
+      sprite.texture = this.textures[id].normal;
+      sprite.anchor.copyFrom(sprite.texture.defaultAnchor);
+    }
+    // Enemies and shells get their new textures at once, before the old ones go.
+    this.enemies.sync([], this.textures);
+    this.projectiles.sync([], this.textures);
+    if (old) destroyTextures(old);
+  }
+
+  /** Fits the canvas to its parent and returns the part of the world it shows. */
+  resize() {
+    this.app.resize();
+    this.camera.resize(this.app.screen.width, this.app.screen.height);
+    return this.camera.viewport;
+  }
+
+  onFrame(listener) {
+    this.app.ticker.add(({ deltaMS }) => listener(deltaMS / 1000));
+  }
+
+  /** Instants sent by Game#emit. */
+  handle(event, data) {
+    if (event === 'damage') this.effects.damage(data, this.theme);
+    if (event === 'explosion') this.effects.explosion(data);
+  }
+
+  draw(game, dt) {
+    const { camera, world } = this;
+    camera.follow(game.tank, game.world);
+    world.scale.set(camera.scale);
+    world.position.set(-camera.x * camera.scale, -camera.y * camera.scale);
+
+    this.drawGround(game);
+    this.enemies.sync(game.enemies, this.textures);
+    this.projectiles.sync(game.projectiles, this.textures);
+    this.drawTank(game);
+    this.drawGauges(game);
+    this.effects.update(dt, this.theme);
+  }
+
+  drawGround({ world }) {
+    const { ground, theme } = this;
+    ground.clear();
+    for (const { x, y, width, height } of world.obstacles) ground.rect(x, y, width, height).fill(theme.obstacle);
+  }
+
+  drawTank({ tank }) {
+    this.tank.position.set(tank.x, tank.y);
+    this.hull.rotation = tank.heading;
+    this.turret.rotation = tank.aim;
+  }
+
+  drawGauges(game) {
+    const { gauges, theme } = this;
+    const { tank, mode } = game;
+    gauges.clear();
+
+    gauges.circle(tank.x, tank.y, game.stat('range')).stroke({ color: theme.tank, width: 1.5, alpha: 0.45 });
+
+    for (const enemy of game.enemies) {
+      if (enemy.hp < enemy.maxHp) this.bar(enemy, enemy.radius + 8, enemy.radius * 2, enemy.hp / enemy.maxHp);
+    }
+    if (mode.control === 'manual') this.bar(tank, 26, 40, tank.hp / game.stat('armor'));
+
+    if (mode.tapCooldown) {
+      const ready = 1 - tank.tapCooldown / mode.tapCooldown;
+      const start = -TAU / 4;
+      gauges
+        .moveTo(tank.x, tank.y - 24)
+        .arc(tank.x, tank.y, 24, start, start + TAU * ready)
+        .stroke({ color: theme.blast, width: 3, alpha: ready < 1 ? 0.5 : 1 });
+    }
+  }
+
+  bar({ x, y }, offset, width, ratio) {
+    const left = x - width / 2;
+    this.gauges.rect(left, y + offset, width, 4).fill(this.theme.track);
+    this.gauges.rect(left, y + offset, width * Math.max(0, ratio), 4).fill(this.theme.life);
+  }
+
+  clear() {
+    this.effects.clear();
+  }
+}

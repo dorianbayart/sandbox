@@ -1,28 +1,53 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <title>Unlimited RPG Clicker · Sandbox</title>
-    <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-
-    <meta name="description" content="Click the enemies and upgrade damage, range and speed, built with PixiJS.">
-    <meta name="keywords" content="game" />
-
-    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-
-    <link rel="manifest" href="manifest.json">
-
-    <meta name="theme-color" content="#1099bb" />
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Unlimited RPG Clicker" />
-
-    <link rel="stylesheet" href="style.css">
-
-    <script type="module" src="game.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Unlimited RPG Clicker · Sandbox</title>
+  <meta name="description" content="Tap the mines, upgrade your tank and beat the bosses in three game modes, built with PixiJS.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="uRPG Clicker">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/main.js"></script>
 </head>
+<body data-screen="menu">
 
-<body></body>
+  <main id="menu">
+    <a class="back" href="../../">← Sandbox</a>
+    <h1>Unlimited RPG Clicker</h1>
+    <p>Pick a mode. Each one keeps its own progress, and earns a little gold while you are away.</p>
+    <ul id="modes"></ul>
+    <footer>© 2026 <a href="https://github.com/dorianbayart">0xDBA</a></footer>
+  </main>
 
+  <main id="game">
+    <header>
+      <a class="back" href="#">← Modes</a>
+      <h1 id="mode-title"></h1>
+      <p id="stage"></p>
+      <p id="goal"></p>
+    </header>
+    <div id="arena"><p id="toast" role="status"></p></div>
+    <aside>
+      <p class="gold"><b id="gold">0</b> gold</p>
+      <div id="shop"></div>
+      <button id="restart" type="button" disabled></button>
+    </aside>
+    <dialog id="restart-dialog" aria-labelledby="restart-heading">
+      <form method="dialog">
+        <h2 id="restart-heading">Restart this mode?</h2>
+        <p id="restart-text"></p>
+        <button value="cancel">Keep playing</button>
+        <button value="restart" class="primary">Restart</button>
+      </form>
+    </dialog>
+  </main>
+
+</body>
 </html>

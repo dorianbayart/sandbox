@@ -1,0 +1,31 @@
+const key = (modeId) => `unlimited-rpg-clicker:v1:${modeId}`;
+
+/** A damaged save must never break the game: keep only what is a sane number. */
+const clean = (value) => {
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .map(([name, item]) => [name, clean(item)])
+        .filter(([, item]) => item !== undefined),
+    );
+  }
+  return Number.isFinite(value) && value >= 0 ? value : undefined;
+};
+
+/** { progress, savedAt } or null. */
+export const loadSave = (modeId) => {
+  try {
+    const save = clean(JSON.parse(localStorage.getItem(key(modeId))));
+    return save?.progress ? { savedAt: Date.now(), ...save } : null;
+  } catch {
+    return null; // storage blocked or unreadable
+  }
+};
+
+export const writeSave = (modeId, progress) => {
+  try {
+    localStorage.setItem(key(modeId), JSON.stringify({ progress, savedAt: Date.now() }));
+  } catch {
+    // Private mode or full storage: the game goes on without saving.
+  }
+};

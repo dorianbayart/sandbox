@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ENEMIES } from '../src/content/enemies.js';
+import { MAPS } from '../src/content/maps.js';
+import { MODES } from '../src/content/modes/index.js';
+import { PROJECTILES } from '../src/content/projectiles.js';
+import { UPGRADES } from '../src/content/upgrades.js';
+import { SPRITES } from '../src/view/sprites.js';
+
+test('modes only refer to content that exists', () => {
+  for (const [id, mode] of Object.entries(MODES)) {
+    assert.ok(MAPS[mode.map], `${id}: map`);
+    assert.ok(PROJECTILES[mode.projectile], `${id}: projectile`);
+    for (const sprite of mode.icon) assert.ok(SPRITES[sprite], `${id}: icon`);
+    assert.ok(['auto', 'manual'].includes(mode.control), `${id}: control`);
+    for (const upgrade of mode.shop) assert.ok(UPGRADES[upgrade], `${id}: ${upgrade}`);
+    for (const enemy of [mode.boss, ...mode.enemies.map(({ type }) => type)]) assert.ok(ENEMIES[enemy], `${id}: ${enemy}`);
+    assert.ok(mode.enemies.some(({ from = 1 }) => from === 1), `${id}: an enemy for stage 1`);
+  }
+});
+
+test('enemies and projectiles have a sprite', () => {
+  for (const { sprite } of [...Object.values(ENEMIES), ...Object.values(PROJECTILES)]) assert.ok(SPRITES[sprite], sprite);
+});
+
+test('sprites are rectangles made of known characters', () => {
+  for (const [id, { rows }] of Object.entries(SPRITES)) {
+    for (const row of rows) {
+      assert.equal(row.length, rows[0].length, id);
+      assert.match(row, /^[#o+.]+$/, id);
+    }
+  }
+});

@@ -1,20 +1,13 @@
 {
-    "name": "Unlimited RPG Clicker",
-    "short_name": "uRPG Clicker",
-    "theme_color": "#1099bb",
-    "background_color": "#1099bb",
-    "display": "fullscreen",
-    "orientation": "landscape",
-    "icons": [
-        {
-            "src": "/android-chrome-192x192.png",
-            "sizes": "192x192",
-            "type": "image/png"
-        },
-        {
-            "src": "/android-chrome-512x512.png",
-            "sizes": "512x512",
-            "type": "image/png"
-        }
-    ]
+  "name": "Unlimited RPG Clicker",
+  "short_name": "uRPG Clicker",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#111316",
+  "background_color": "#111316",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }
