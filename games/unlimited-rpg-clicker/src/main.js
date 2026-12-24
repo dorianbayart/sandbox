@@ -4,7 +4,6 @@ import { Game } from './core/game.js';
 import { itemName } from './core/items.js';
 import { Input } from './input.js';
 import { loadSave, writeSave } from './storage.js';
-import { formatDuration, formatNumber } from './ui/format.js';
 import { GearPanel } from './ui/gear.js';
 import { Hud } from './ui/hud.js';
 import { renderMenu } from './ui/menu.js';
@@ -54,13 +53,18 @@ const onGameEvent = (event, data) => {
 /** The date of the save starts the offline earnings: never save again while hidden. */
 const save = () => session && writeSave(session.modeId, session.game.progress);
 
+const draw = (dt) => {
+  renderer.draw(session.game, dt);
+  hud.render(session.game);
+};
+
 const payOffline = (savedAt) => {
   const { game } = session;
   const away = (Date.now() - savedAt) / 1000;
   const gold = game.grantOffline(away);
   if (away < AWAY_MIN_SECONDS || gold < 1) return;
-  const paid = formatDuration(Math.min(away, game.offlineMaxSeconds));
-  hud.notify(`While you were away: +${formatNumber(gold)} gold (${paid} at ${Math.round(game.offlineRate * 100)}%)`);
+  draw(0); // the dialog stops the game: show the new gold behind it
+  hud.showAway({ gold, away, paid: Math.min(away, game.offlineMaxSeconds), rate: game.offlineRate });
 };
 
 const openMode = (modeId) => {
@@ -77,6 +81,7 @@ const openMode = (modeId) => {
 
 const openMenu = () => {
   if (session) gear.reset();
+  hud.closeDialogs();
   session = null;
   document.body.dataset.screen = 'menu';
   renderMenu(modeList, readTheme());
@@ -96,8 +101,7 @@ renderer.onFrame((elapsed) => {
   const dt = Math.min(elapsed, MAX_FRAME);
   game.input = input.direction(game.tank);
   game.update(dt);
-  renderer.draw(game, dt);
-  hud.render(game);
+  draw(dt);
 });
 
 new ResizeObserver(() => session?.game.resize(renderer.resize())).observe(arena);

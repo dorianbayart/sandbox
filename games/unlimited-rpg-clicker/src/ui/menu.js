@@ -9,7 +9,7 @@ const progressLabel = (modeId) => {
   return `Stage ${progress.stage}, best ${progress.bestStage ?? progress.stage}`;
 };
 
-const card = ([id, { label, rule, icon }], theme) =>
+const card = ([id, { label, tagline, rule, icon }], theme) =>
   h(
     'li',
     {},
@@ -18,7 +18,8 @@ const card = ([id, { label, rule, icon }], theme) =>
       { className: 'mode', href: `#${id}` },
       spriteCanvas(icon, theme),
       h('h2', {}, label),
-      h('p', {}, rule),
+      h('p', { className: 'tagline' }, tagline),
+      h('p', { className: 'rule' }, rule),
       h('p', { className: 'progress' }, progressLabel(id)),
     ),
   );
