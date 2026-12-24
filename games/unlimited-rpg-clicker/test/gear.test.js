@@ -37,6 +37,17 @@ test('generated items are valid, named, and useful in their mode', () => {
   }
 });
 
+test('epic and legendary items wait for their stage', () => {
+  const rng = seededRng(3);
+  const found = (level) => {
+    const drop = (_, i) => generateItem({ mode: MODES['boss-rush'], level, fromBoss: i % 2 === 0, rng }).rarity;
+    return new Set(Array.from({ length: 1000 }, drop));
+  };
+  assert.deepEqual([...found(9)].sort(), ['common', 'rare']);
+  assert.deepEqual([...found(19)].sort(), ['common', 'epic', 'rare']);
+  assert.equal(found(20).size, 4);
+});
+
 test('cannon bonuses never stop growing, fire rate stays bounded', () => {
   const value = (id, level) => itemBonuses({ level, affixes: [{ id, roll: 1 }] })[0].value;
   assert.ok(value('damage', 10_000) > 100 * value('damage', 10));
