@@ -6,5 +6,7 @@ export const BASES = {
   scope: { label: 'Scope', sprite: 'scope', main: 'critChance' },
   fuse: { label: 'Fuse', sprite: 'fuse', main: 'blast' },
   plate: { label: 'Plate', sprite: 'plate', main: 'armor' },
+  battery: { label: 'Battery', sprite: 'battery', main: 'offlineTime' },
+  autopilot: { label: 'Autopilot', sprite: 'autopilot', main: 'offlineRate' },
   magnet: { label: 'Magnet', sprite: 'magnet', main: 'gold' },
 };

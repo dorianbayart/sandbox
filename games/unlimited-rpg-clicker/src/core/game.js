@@ -47,6 +47,7 @@ export class Game {
     this.inventory = new Inventory(progress.gear);
     this.progress = { ...progress, levels: { ...progress.levels }, gear: this.inventory };
     this.earned = 0;
+    this.isOver = false; // a run that ended waits for newRun()
     this.tank = createTank(this.world);
     this.tank.hp = this.stat('armor');
     constrain(this.world, this.tank);
@@ -114,7 +115,7 @@ export class Game {
 
   /** `reach` widens the targets: a finger is less precise than a mouse. */
   tap(point, reach = 14) {
-    if (this.tank.tapCooldown > 0) return;
+    if (this.isOver || this.tank.tapCooldown > 0) return;
     this.tank.tapCooldown = this.mode.tapCooldown;
     this.mode.onTap(this, point, reach);
   }
@@ -126,19 +127,36 @@ export class Game {
     return true;
   }
 
-  /** Back to stage 1 without upgrades nor bag, for a permanent damage bonus. The gear worn is kept. */
+  /** Back to stage 1 without gold, upgrades nor bag, for a permanent damage bonus. The gear worn is kept. */
   restart() {
-    const gain = this.coresOnRestart;
-    if (!gain) return false;
-    const { cores, bestStage, bestChain } = this.progress;
-    const gear = { equipped: this.inventory.equipped };
-    this.start({ ...NEW_PROGRESS, cores: cores + gain, bestStage, bestChain, gear });
+    if (!this.coresOnRestart) return false;
+    this.startOver();
     return true;
   }
 
+  startOver() {
+    const { cores, bestStage, bestChain } = this.progress;
+    const gear = { equipped: this.inventory.equipped };
+    this.start({ ...NEW_PROGRESS, cores: cores + this.coresOnRestart, bestStage, bestChain, gear });
+  }
+
+  newRun() {
+    this.isOver = false;
+  }
+
+  // --- Offline earnings, improved by the gear ---
+
+  /** Share of the income, never better than playing. */
+  get offlineRate() {
+    return Math.min(1, BALANCE.offline.rate * (1 + this.inventory.bonus('offlineRate')));
+  }
+
+  get offlineMaxSeconds() {
+    return BALANCE.offline.maxSeconds * (1 + this.inventory.bonus('offlineTime'));
+  }
+
   grantOffline(seconds) {
-    const { rate, maxSeconds } = BALANCE.offline;
-    const gold = this.progress.income * rate * Math.min(Math.max(0, seconds), maxSeconds);
+    const gold = this.progress.income * this.offlineRate * Math.min(Math.max(0, seconds), this.offlineMaxSeconds);
     this.progress.gold += gold;
     return gold;
   }
@@ -205,12 +223,21 @@ export class Game {
     this.scheduled.push({ delay, action });
   }
 
-  loseTank() {
-    const from = this.progress.stage;
-    this.tank.hp = this.stat('armor');
-    this.retreat(this.mode.stagesLostOnDeath);
-    this.spawnDelay = BALANCE.respiteAfterDeath;
-    this.emit('tankLost', { from, to: this.progress.stage });
+  /** The tank is destroyed or the boss got away: same price. reason: 'tank' or 'boss'. */
+  lose(reason) {
+    const { stage, bestStage } = this.progress;
+    if (this.mode.endsOnDefeat) {
+      const cores = this.coresOnRestart;
+      this.startOver(); // at once, so that closing the page does not save the run
+      this.isOver = true;
+      this.emit('gameOver', { reason, stage, bestStage, cores });
+      return;
+    }
+    this.tank.hp = reason === 'tank' ? this.stat('armor') : this.tank.hp;
+    this.clearField();
+    this.enterStage(Math.max(1, stage - BALANCE.stagesLostOnDefeat));
+    this.spawnDelay = BALANCE.respiteAfterDefeat;
+    this.emit('defeat', { reason, from: stage, to: this.progress.stage });
   }
 
   // --- Stages ---
@@ -250,11 +277,6 @@ export class Game {
     this.emit('stage', { stage, boss: this.isBossStage });
   }
 
-  retreat(stages = 1) {
-    this.clearField();
-    this.enterStage(Math.max(1, this.progress.stage - stages));
-  }
-
   clearField() {
     this.enemies = [];
     this.projectiles = [];
@@ -267,7 +289,7 @@ export class Game {
 
   update(elapsed) {
     const steps = Math.ceil(elapsed / MAX_STEP);
-    for (let i = 0; i < steps; i++) this.step(elapsed / steps);
+    for (let i = 0; i < steps && !this.isOver; i++) this.step(elapsed / steps);
   }
 
   step(dt) {
@@ -290,9 +312,7 @@ export class Game {
   updateBossTimer(dt) {
     if (!this.isBossStage || !this.enemies.length) return; // the clock waits for the boss
     this.bossTime -= dt;
-    if (this.bossTime > 0) return;
-    this.emit('bossEscaped');
-    this.retreat();
+    if (this.bossTime <= 0) this.lose('boss');
   }
 
   updateIncome(dt) {

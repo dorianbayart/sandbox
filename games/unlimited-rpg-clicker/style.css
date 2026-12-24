@@ -321,6 +321,19 @@ body[data-screen='game'] #menu {
   font-size: 2rem;
 }
 
+#defeat button {
+  margin-top: 0.75rem;
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #6e1226;
+  font-weight: 600;
+  pointer-events: auto;
+}
+
+#defeat button[hidden] {
+  display: none;
+}
+
 #defeat-stages {
   font-size: 1.625rem;
   font-weight: 700;

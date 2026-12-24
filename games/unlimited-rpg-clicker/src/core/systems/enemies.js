@@ -33,5 +33,5 @@ export const updateEnemies = (game, dt) => {
       tank.hp -= enemy.type.contactDamage * BALANCE.enemyDamage(progress.stage) * dt;
     }
   }
-  if (tank.hp <= 0) game.loseTank();
+  if (tank.hp <= 0) game.lose('tank');
 };
