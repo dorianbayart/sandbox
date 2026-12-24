@@ -72,6 +72,7 @@ export class Renderer {
   /** Instants sent by Game#emit. */
   handle(event, data) {
     if (event === 'damage') this.effects.damage(data, this.theme);
+    if (event === 'tankHit') this.effects.tankHit(data, this.theme);
     if (event === 'explosion') this.effects.explosion(data);
     if (event === 'loot') this.effects.loot(data, this.theme);
   }
@@ -112,7 +113,7 @@ export class Renderer {
     for (const enemy of game.enemies) {
       if (enemy.hp < enemy.maxHp) this.bar(enemy, enemy.radius + 8, enemy.radius * 2, enemy.hp / enemy.maxHp);
     }
-    if (mode.control === 'manual') this.bar(tank, 26, 40, tank.hp / game.stat('armor'));
+    if (mode.mortal) this.bar(tank, 26, 40, tank.hp / game.stat('armor'));
 
     if (mode.tapCooldown) {
       const ready = 1 - tank.tapCooldown / mode.tapCooldown;

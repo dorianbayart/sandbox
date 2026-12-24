@@ -47,7 +47,6 @@ export class Game {
     this.inventory = new Inventory(progress.gear);
     this.progress = { ...progress, levels: { ...progress.levels }, gear: this.inventory };
     this.earned = 0;
-    this.projectiles = [];
     this.tank = createTank(this.world);
     this.tank.hp = this.stat('armor');
     constrain(this.world, this.tank);
@@ -158,6 +157,21 @@ export class Game {
     this.strike(enemy, this.stat('click'));
   }
 
+  /** Destroys the enemy projectile under `point`. Returns false if there is none. */
+  tapShot(point, reach) {
+    const hostile = this.projectiles.filter(({ type }) => type.hostile);
+    const shot = nearest(hostile, point);
+    if (!shot || distance(shot, point) > shot.radius + reach) return false;
+    this.projectiles.splice(this.projectiles.indexOf(shot), 1);
+    this.emit('explosion', { x: shot.x, y: shot.y, radius: shot.radius * 2 });
+    return true;
+  }
+
+  damageTank(amount) {
+    this.tank.hp -= amount;
+    this.emit('tankHit', { x: this.tank.x, y: this.tank.y - this.tank.radius, amount });
+  }
+
   /** Damage of a tap: may be critical, and triggers the powers. */
   strike(enemy, base) {
     const { chance, multiplier } = BALANCE.crit;
@@ -231,6 +245,7 @@ export class Game {
     progress.kills = 0;
     // Between two normal stages the field stays, so that a chain is never cut.
     if (this.isBossStage || leavingBoss) this.clearField();
+    if (this.isBossStage && this.mode.repairBeforeBoss) this.tank.hp = this.stat('armor');
     this.emit('stage', { stage, boss: this.isBossStage });
   }
 
@@ -241,6 +256,7 @@ export class Game {
 
   clearField() {
     this.enemies = [];
+    this.projectiles = [];
     this.scheduled = [];
     this.spawnDelay = 0;
     this.bossTime = BALANCE.bossTime;

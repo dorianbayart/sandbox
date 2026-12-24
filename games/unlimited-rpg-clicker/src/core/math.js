@@ -6,6 +6,12 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export const angleTo = (from, to) => Math.atan2(to.y - from.y, to.x - from.x);
 
+/** Turns `angle` towards `target` by the shortest way, `maxStep` at most. */
+export const turnTowards = (angle, target, maxStep) => {
+  const gap = Math.atan2(Math.sin(target - angle), Math.cos(target - angle));
+  return angle + clamp(gap, -maxStep, maxStep);
+};
+
 export const nearest = (items, point) => {
   let best = null;
   let bestDistance = Infinity;

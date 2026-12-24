@@ -50,7 +50,9 @@ const play = (modeId, taps) => {
     game.update(DT);
 
     for (pendingTaps += taps * DT; pendingTaps >= 1; pendingTaps--) {
-      if (game.enemies.length) game.tap(game.enemies[0]);
+      const shot = nearest(game.projectiles.filter(({ type }) => type.hostile), game.tank);
+      const target = shot ?? game.enemies[0];
+      if (target) game.tap(target);
     }
 
     const cheapest = game.mode.shop.filter((id) => !game.isMaxed(id)).sort((a, b) => game.cost(a) - game.cost(b))[0];

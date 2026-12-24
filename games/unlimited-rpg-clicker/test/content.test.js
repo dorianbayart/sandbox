@@ -25,6 +25,10 @@ test('enemies and projectiles have a sprite', () => {
   for (const { sprite } of [...Object.values(ENEMIES), ...Object.values(PROJECTILES)]) assert.ok(SPRITES[sprite], sprite);
 });
 
+test('armed enemies fire a hostile projectile', () => {
+  for (const [id, { weapon }] of Object.entries(ENEMIES)) if (weapon) assert.ok(PROJECTILES[weapon.projectile]?.hostile, id);
+});
+
 test('families of items have a sprite and a main affix', () => {
   for (const [id, { sprite, main }] of Object.entries(BASES)) {
     assert.ok(SPRITES[sprite], id);

@@ -26,6 +26,10 @@ export class Effects extends Container {
     });
   }
 
+  tankHit({ x, y, amount }, theme) {
+    this.float(`−${formatNumber(amount)}`, { x, y, color: theme.boss, scale: 0.9 });
+  }
+
   loot({ x, y, item }, theme) {
     this.float(itemName(item), { x, y, color: theme[item.rarity], scale: 0.7, life: LOOT_LIFE });
   }

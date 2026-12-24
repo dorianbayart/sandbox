@@ -5,7 +5,7 @@ Tap the mines, upgrade your tank, beat the bosses. No build step: PixiJS and ES 
 
 | Mode | What a tap does |
 |---|---|
-| **Boss Rush** | Hurts the enemy under it, 10% critical hits |
+| **Boss Rush** | Hurts the enemy under it, 10% critical hits. Destroys the shots of the bosses, which fire back |
 | **Chain Reaction** | Same, but dead mines blow up their neighbours: long chains pay more |
 | **Survivor** | Shock wave around the tank, which you drive |
 
@@ -46,8 +46,8 @@ src/
 | To add | Edit |
 |---|---|
 | An enemy | `content/enemies.js`, then the `enemies` table of a mode: `{ type, weight, from: <stage> }` |
-| A way to move | `content/behaviors.js` |
-| A projectile | `content/projectiles.js`: `onHit(game, shot, enemy)` decides of the effect, `game.enemiesWithin()` helps for an area |
+| A way to move or attack | `content/behaviors.js` |
+| A projectile | `content/projectiles.js`: `onHit(game, shot, target)` decides of the effect, `game.enemiesWithin()` helps for an area, `hostile` for the enemies' ones |
 | A map | `content/maps.js`: `size` larger than the screen makes the camera scroll, `obstacles` stop bodies and shells |
 | A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward` |
 | A family of items, an affix, a legendary power | `content/gear/`: items drop with it at once, saves included |

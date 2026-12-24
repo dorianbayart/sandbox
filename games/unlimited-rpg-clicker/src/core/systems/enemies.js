@@ -30,7 +30,7 @@ export const updateEnemies = (game, dt) => {
   for (const enemy of enemies) {
     constrain(world, enemy);
     if (enemy.type.contactDamage && distance(enemy, tank) < enemy.radius + tank.radius) {
-      tank.hp -= enemy.type.contactDamage * BALANCE.contactDamage(progress.stage) * dt;
+      tank.hp -= enemy.type.contactDamage * BALANCE.enemyDamage(progress.stage) * dt;
     }
   }
   if (tank.hp <= 0) game.loseTank();
