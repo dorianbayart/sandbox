@@ -1,7 +1,7 @@
 import { UPGRADES } from '../content/upgrades.js';
 import { BALANCE } from '../core/balance.js';
 import { h, setText, wireDialog } from './dom.js';
-import { formatNumber } from './format.js';
+import { formatDuration, formatNumber } from './format.js';
 import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
@@ -31,15 +31,19 @@ export class Hud {
     this.newRun.onpointerdown = (event) => event.stopPropagation();
     this.dialog = find('restart-dialog');
     this.dialogText = find('restart-text');
+    this.awayDialog = find('away-dialog');
+    this.awayGold = find('away-gold');
+    this.awayText = find('away-text');
+    wireDialog(this.awayDialog);
     this.onBuy = onBuy;
     this.restart.onclick = () => this.dialog.showModal();
     wireDialog(this.dialog);
     find('restart-confirm').onclick = onRestart;
   }
 
-  /** True while the restart dialog is open: the game waits. */
+  /** True while a dialog is open: the game waits. */
   get isAsking() {
-    return this.dialog.open;
+    return this.dialog.open || this.awayDialog.open;
   }
 
   setMode({ label, rule, shop }) {
@@ -48,6 +52,21 @@ export class Hud {
     this.shop.replaceChildren(...this.items.map(({ button }) => button));
     this.notify(rule);
     this.hideDefeat();
+    this.closeDialogs();
+  }
+
+  /** The back button of a phone leaves the game without closing them. */
+  closeDialogs() {
+    this.dialog.close();
+    this.awayDialog.close();
+  }
+
+  /** Waits for the player: they have just come back, and must not miss it nor be attacked. */
+  showAway({ gold, away, paid, rate }) {
+    const limit = away > paid ? `, paid for ${formatDuration(paid)} at most` : '';
+    this.awayGold.textContent = `+${formatNumber(gold)} gold`;
+    this.awayText.textContent = `Earned while you were away for ${formatDuration(away)}${limit}, at ${Math.round(rate * 100)}% of your income. Some gear improves both.`;
+    if (!this.awayDialog.open) this.awayDialog.showModal();
   }
 
   createItem(id) {

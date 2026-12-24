@@ -13,6 +13,7 @@ const explode = (game, mine) => {
 
 export const chainReaction = {
   label: 'Chain Reaction',
+  tagline: 'Blow up the mines', // the rule in short, for the menu on phones
   rule: 'Mines blow up their neighbours, and long chains pay more. Choose which one to pop.',
   icon: ['mine'],
   map: 'field',
