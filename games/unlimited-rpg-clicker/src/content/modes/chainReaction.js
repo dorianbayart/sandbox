@@ -12,7 +12,6 @@ const explode = (game, mine) => {
 };
 
 export const chainReaction = {
-  icon: ['mine'],
   map: 'field',
   control: 'auto',
   projectile: 'shell',

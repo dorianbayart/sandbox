@@ -3,7 +3,6 @@ import { angleTo } from '../../core/math.js';
 const WAVE = { radius: 110, push: 60, damage: 3 };
 
 export const survivor = {
-  icon: ['tank', 'turret'],
   map: 'field',
   control: 'manual',
   projectile: 'shell',

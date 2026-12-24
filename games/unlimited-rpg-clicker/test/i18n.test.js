@@ -49,8 +49,10 @@ test('names and numbers follow the language', (context) => {
   assert.equal(formatBonus(0.045), '+4.5%');
   assert.equal(formatDuration(9000), '2h 30');
   setLanguage('fr');
-  assert.equal(itemName(item), 'Batterie lourde de l’Ours (Jumeau)');
+  assert.equal(itemName(item), 'Batterie lourde de l’Ours (Tir jumelé)');
   assert.equal(itemName({ ...item, base: 'glove', power: undefined }), 'Gant lourd de l’Ours');
   assert.equal(formatBonus(0.045), '+4,5\u00a0%');
+  assert.equal(LANGUAGES.fr.defeat.lost(1), 'Tu recules de 1\u00a0niveau.');
+  assert.equal(LANGUAGES.fr.defeat.lost(10), 'Tu recules de 10\u00a0niveaux.');
   assert.equal(formatDuration(9000), '2\u00a0h\u00a030');
 });

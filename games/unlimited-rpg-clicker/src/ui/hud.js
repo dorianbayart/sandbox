@@ -6,6 +6,7 @@ import { formatDuration, formatNumber, STAT_FORMATS } from './format.js';
 import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
+const READING_MS = 55; // per character: the rule of a mode is long
 const DEFEAT_MS = 4500;
 
 /** Gold, stage, shop and restart, around the arena. */
@@ -90,7 +91,7 @@ export class Hud {
     clearTimeout(this.toastTimer);
     this.toast.textContent = message;
     this.toast.classList.add('visible');
-    this.toastTimer = setTimeout(() => this.toast.classList.remove('visible'), TOAST_MS);
+    this.toastTimer = setTimeout(() => this.toast.classList.remove('visible'), Math.max(TOAST_MS, message.length * READING_MS));
   }
 
   /** Large, but not blocking: a game left alone has to go on. */

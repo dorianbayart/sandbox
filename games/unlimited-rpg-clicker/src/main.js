@@ -6,7 +6,7 @@ import { loadLanguage, loadSave, writeLanguage, writeSave } from './storage.js';
 import { GearPanel } from './ui/gear.js';
 import { Hud } from './ui/hud.js';
 import { renderLanguagePicker, translatePage } from './ui/language.js';
-import { renderMenu } from './ui/menu.js';
+import { Menu } from './ui/menu.js';
 import { Renderer } from './view/renderer.js';
 import { onThemeChange, readTheme } from './view/theme.js';
 
@@ -15,12 +15,12 @@ const MAX_FRAME = 0.1; // a longer frame is a pause, not playing time
 const AWAY_MIN_SECONDS = 60; // shorter, it is paid without a message
 
 const arena = document.querySelector('#arena');
-const modeList = document.querySelector('#modes');
 const languagePicker = document.querySelector('#language');
 
 setLanguage(loadLanguage() ?? preferredLanguage(navigator.languages));
 translatePage(); // before the await below: the page is already visible
 
+const menu = new Menu(document.querySelector('#modes'));
 let session = null; // { modeId, game } while a mode is open
 
 const renderer = await Renderer.create(arena, readTheme());
@@ -88,7 +88,7 @@ const openMenu = () => {
   hud.closeDialogs();
   session = null;
   document.body.dataset.screen = 'menu';
-  renderMenu(modeList, readTheme());
+  menu.render(renderer.theme);
   renderLanguagePicker(languagePicker, pickLanguage);
 };
 
@@ -110,9 +110,13 @@ const route = () => {
 };
 
 renderer.onFrame((elapsed) => {
-  if (!session || hud.isAsking || gear.isOpen) return;
-  const { game } = session;
   const dt = Math.min(elapsed, MAX_FRAME);
+  if (!session) {
+    menu.update(dt);
+    return;
+  }
+  if (hud.isAsking || gear.isOpen) return;
+  const { game } = session;
   game.input = input.direction(game.tank);
   game.update(dt);
   draw(dt);
