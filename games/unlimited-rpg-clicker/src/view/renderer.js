@@ -73,6 +73,7 @@ export class Renderer {
   handle(event, data) {
     if (event === 'damage') this.effects.damage(data, this.theme);
     if (event === 'explosion') this.effects.explosion(data);
+    if (event === 'loot') this.effects.loot(data, this.theme);
   }
 
   draw(game, dt) {

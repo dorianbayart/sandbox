@@ -30,19 +30,26 @@ const drive = (game, target, range, dt) => {
   if (distance(from, tank) > 0.01) tank.heading = angleTo(from, tank);
 };
 
+const SPREAD = 0.14; // radians between two shells
+
 const fire = (game) => {
   const { tank, mode } = game;
   const type = PROJECTILES[mode.projectile];
   tank.reload = 1 / game.stat('speed');
-  game.projectiles.push({
-    type,
-    x: tank.x,
-    y: tank.y,
-    radius: type.radius,
-    angle: tank.aim,
-    damage: game.stat('damage'),
-    life: type.life,
-  });
+  const shells = 1 + game.inventory.power('extraShells');
+  for (let i = 0; i < shells; i++) {
+    game.projectiles.push({
+      type,
+      x: tank.x,
+      y: tank.y,
+      radius: type.radius,
+      angle: tank.aim + (i - (shells - 1) / 2) * SPREAD,
+      damage: game.stat('damage'),
+      life: type.life,
+      pierce: game.inventory.power('pierce'),
+      hit: new Set(), // enemies already gone through
+    });
+  }
 };
 
 export const updateTank = (game, dt) => {

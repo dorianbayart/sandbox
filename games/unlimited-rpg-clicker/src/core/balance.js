@@ -13,6 +13,11 @@ export const BALANCE = {
   crit: { chance: 0.1, multiplier: 5 },
   repairPerSecond: 0.02,
 
+  loot: {
+    perStage: 0.5, // average number of items on a normal stage, a boss always drops one
+    scrapKills: 3, // scrap is worth the gold of that many enemies, times the rarity
+  },
+
   restart: {
     fromStage: 20,
     cores: (maxStage) => Math.floor((maxStage / 10) ** 1.5),

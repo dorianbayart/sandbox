@@ -4,6 +4,7 @@
  */
 import { MODES } from '../src/content/modes/index.js';
 import { Game } from '../src/core/game.js';
+import { sumBonuses } from '../src/core/items.js';
 import { distance, nearest, seededRng } from '../src/core/math.js';
 
 const [minutes = 60, tapsPerSecond = 4] = process.argv.slice(2).map(Number);
@@ -24,6 +25,21 @@ const kite = ({ tank, enemies, world }) => {
   return { x: x / length, y: y / length };
 };
 
+/** Rough strength of a set of bonuses, for the modes where killing fast is all that matters. */
+const strength = (bonus) =>
+  (1 + (bonus.damage ?? 0)) * (1 + (bonus.speed ?? 0)) + 0.5 * (bonus.click ?? 0) + 0.3 * (bonus.gold ?? 0) + 0.2 * (bonus.armor ?? 0);
+
+const wearBest = (inventory) => {
+  for (const item of [...inventory.bag]) {
+    const options = inventory.equipped.map((worn) => {
+      const others = inventory.equipped.filter((other) => other !== worn);
+      return { worn, value: strength(sumBonuses([...others, item])) };
+    });
+    const best = options.reduce((a, b) => (b.value > a.value ? b : a), { value: strength(inventory.bonuses) });
+    if (best.worn) inventory.equip(item, best.worn);
+  }
+};
+
 const play = (modeId, taps) => {
   const game = new Game({ modeId, viewport: { width: 780, height: 620 }, rng: seededRng(42) });
   const row = { mode: modeId, 'taps/s': taps };
@@ -39,6 +55,8 @@ const play = (modeId, taps) => {
 
     const cheapest = game.mode.shop.filter((id) => !game.isMaxed(id)).sort((a, b) => game.cost(a) - game.cost(b))[0];
     game.buy(cheapest);
+
+    if (i % 300 === 0) wearBest(game.inventory);
 
     const minute = (i * DT) / 60;
     const checkpoint = CHECKPOINTS.find((m) => Math.abs(m - minute) < DT / 120);

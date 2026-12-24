@@ -75,6 +75,6 @@ export class Hud {
     this.restart.disabled = !cores;
     setText(this.restart, cores ? `Restart for +${cores} cores` : `Restart bonus from stage ${BALANCE.restart.fromStage}`);
     const percent = Math.round(cores * BALANCE.restart.damagePerCore * 100);
-    setText(this.dialogText, `You go back to stage 1 and lose your gold and upgrades. You keep +${percent}% damage for good.`);
+    setText(this.dialogText, `You go back to stage 1 and lose your gold, your upgrades and your bag. You keep the gear you wear, and +${percent}% damage for good.`);
   }
 }
