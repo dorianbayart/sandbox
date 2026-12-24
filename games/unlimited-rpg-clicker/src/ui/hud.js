@@ -5,6 +5,7 @@ import { formatNumber } from './format.js';
 import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
+const DEFEAT_MS = 4500;
 
 /** Gold, stage, shop and restart, around the arena. */
 export class Hud {
@@ -16,6 +17,9 @@ export class Hud {
     this.shop = find('shop');
     this.restart = find('restart');
     this.toast = find('toast');
+    this.defeat = find('defeat');
+    this.defeatStages = find('defeat-stages');
+    this.defeatText = find('defeat-text');
     this.dialog = find('restart-dialog');
     this.dialogText = find('restart-text');
     this.onBuy = onBuy;
@@ -34,6 +38,7 @@ export class Hud {
     this.items = shop.map((id) => this.createItem(id));
     this.shop.replaceChildren(...this.items.map(({ button }) => button));
     this.notify(rule);
+    this.hideDefeat();
   }
 
   createItem(id) {
@@ -54,6 +59,22 @@ export class Hud {
     this.toast.textContent = message;
     this.toast.classList.add('visible');
     this.toastTimer = setTimeout(() => this.toast.classList.remove('visible'), TOAST_MS);
+  }
+
+  /** Large, but never blocking: a game left alone has to go on. */
+  showDefeat({ from, to }) {
+    clearTimeout(this.defeatTimer);
+    const lost = from - to;
+    this.defeatStages.textContent = `Stage ${from} → ${to}`;
+    this.defeatText.textContent = lost ? `You lost ${lost} ${lost > 1 ? 'stages' : 'stage'}.` : 'You start the stage again.';
+    this.toast.classList.remove('visible');
+    this.defeat.hidden = false;
+    this.defeatTimer = setTimeout(() => this.hideDefeat(), DEFEAT_MS);
+  }
+
+  hideDefeat() {
+    clearTimeout(this.defeatTimer);
+    this.defeat.hidden = true;
   }
 
   render(game) {

@@ -12,6 +12,7 @@ export const survivor = {
   enemies: [{ type: 'hunter', weight: 1 }],
   boss: 'bossHunter',
   mortal: true,
+  stagesLostOnDeath: 1,
   crowd: 9,
   killsPerStage: 8,
   tapCooldown: 0.8,

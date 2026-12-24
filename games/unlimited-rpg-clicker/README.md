@@ -10,6 +10,7 @@ Tap the mines, upgrade your tank, beat the bosses. No build step: PixiJS and ES 
 | **Survivor** | Shock wave around the tank, which you drive |
 
 All modes: a timed boss every 5 stages, a restart bonus from stage 20, saves, offline earnings (50%, 8 hours at most).
+Losing the tank costs 10 stages in Boss Rush, 1 in Survivor. It repairs slowly, and nothing heals it before a boss.
 
 ## Gear
 

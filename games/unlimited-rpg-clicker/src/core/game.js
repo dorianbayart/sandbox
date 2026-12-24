@@ -206,9 +206,11 @@ export class Game {
   }
 
   loseTank() {
-    this.emit('tankLost');
+    const from = this.progress.stage;
     this.tank.hp = this.stat('armor');
-    this.retreat();
+    this.retreat(this.mode.stagesLostOnDeath);
+    this.spawnDelay = BALANCE.respiteAfterDeath;
+    this.emit('tankLost', { from, to: this.progress.stage });
   }
 
   // --- Stages ---
@@ -245,13 +247,12 @@ export class Game {
     progress.kills = 0;
     // Between two normal stages the field stays, so that a chain is never cut.
     if (this.isBossStage || leavingBoss) this.clearField();
-    if (this.isBossStage && this.mode.repairBeforeBoss) this.tank.hp = this.stat('armor');
     this.emit('stage', { stage, boss: this.isBossStage });
   }
 
-  retreat() {
+  retreat(stages = 1) {
     this.clearField();
-    this.enterStage(Math.max(1, this.progress.stage - 1));
+    this.enterStage(Math.max(1, this.progress.stage - stages));
   }
 
   clearField() {
@@ -287,7 +288,7 @@ export class Game {
   }
 
   updateBossTimer(dt) {
-    if (!this.isBossStage) return;
+    if (!this.isBossStage || !this.enemies.length) return; // the clock waits for the boss
     this.bossTime -= dt;
     if (this.bossTime > 0) return;
     this.emit('bossEscaped');

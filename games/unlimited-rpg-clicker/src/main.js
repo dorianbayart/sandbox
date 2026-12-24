@@ -33,7 +33,6 @@ const hud = new Hud(document.body, {
 });
 
 const MESSAGES = {
-  tankLost: () => 'Tank destroyed: you fall back.',
   bossEscaped: () => 'The boss got away: you fall back.',
   stage: ({ boss }) => boss && 'Boss!',
   loot: ({ item }) => item.power && `Legendary! ${itemName(item)}: ${POWERS[item.power].text.toLowerCase()}`,
@@ -41,6 +40,7 @@ const MESSAGES = {
 
 const onGameEvent = (event, data) => {
   renderer.handle(event, data);
+  if (event === 'tankLost') hud.showDefeat(data);
   if (event === 'loot') gear.onLoot(data.item);
   const message = MESSAGES[event]?.(data);
   if (message) hud.notify(message);

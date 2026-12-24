@@ -6,6 +6,7 @@ export const BALANCE = {
 
   spawnInterval: 0.1,
   spawnClearance: 130,
+  respiteAfterDeath: 2.5, // seconds without enemies, to read what happened
 
   bossEvery: 5,
   bossTime: 30,
