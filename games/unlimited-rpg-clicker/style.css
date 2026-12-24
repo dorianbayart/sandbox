@@ -605,8 +605,23 @@ dialog .primary {
     font-size: 1.25rem;
   }
 
-  #shop {
+  /* One grid for the shop and the restart button, which fills the hole left by an odd shop. */
+  #game > aside {
+    display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  #shop {
+    display: contents;
+  }
+
+  .purse,
+  #restart {
+    grid-column: 1 / -1;
+  }
+
+  aside:has(.upgrade:last-child:nth-child(odd)) #restart {
+    grid-column: auto;
   }
 }
 

@@ -110,6 +110,40 @@ test('a boss that survives its timer sends the player back', () => {
   assert.equal(game.progress.stage, 4);
 });
 
+test('boss rush: the boss fires, its shots reach the tank unless they are tapped', () => {
+  const hpAfter = (defend) => {
+    const game = create('boss-rush', { stage: 5 });
+    game.tank.reload = Infinity;
+    addEnemy(game, 'bossGunner', 400, 100);
+    let shots = 0;
+    for (let i = 0; i < 60 * 8; i++) {
+      game.step(1 / 60);
+      const shot = game.projectiles.find(({ type }) => type.hostile);
+      if (shot && defend) {
+        const { hp } = game.enemies[0];
+        game.tap(shot);
+        assert.equal(game.enemies[0].hp, hp, 'the tap is spent on the shot');
+        shots++;
+      }
+    }
+    return { hp: game.tank.hp, shots };
+  };
+  assert.equal(hpAfter(true).hp, 100);
+  assert.ok(hpAfter(true).shots >= 4);
+  assert.ok(hpAfter(false).hp < 90);
+});
+
+test('boss rush: losing the tank costs a stage and clears the shots', () => {
+  const game = create('boss-rush', { stage: 5 });
+  addEnemy(game, 'bossGunner', 400, 100);
+  for (let i = 0; i < 100; i++) game.step(1 / 60);
+  game.damageTank(1000);
+  game.step(1 / 60);
+  assert.equal(game.progress.stage, 4);
+  assert.equal(game.projectiles.filter(({ type }) => type.hostile).length, 0);
+  assert.equal(game.tank.hp, 100);
+});
+
 test('the boss health goes from full to empty', () => {
   const game = create('boss-rush', { stage: 5 });
   assert.equal(game.bossHealth, 1);

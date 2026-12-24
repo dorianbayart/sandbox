@@ -85,6 +85,21 @@ export const SPRITES = {
     rows: ['####.', '#+++#', '####.'],
   },
 
+  bossShot: {
+    colors: { fill: 'boss', accent: 'bossAccent' },
+    rows: [
+      '..#####..',
+      '.#ooooo#.',
+      '#oo+++oo#',
+      '#o+++++o#',
+      '#o+++++o#',
+      '#o+++++o#',
+      '#oo+++oo#',
+      '.#ooooo#.',
+      '..#####..',
+    ],
+  },
+
   // Items: 11 x 11, the accent is the colour of the rarity.
   barrel: {
     colors: ITEM,

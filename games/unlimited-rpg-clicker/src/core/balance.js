@@ -2,7 +2,7 @@
 export const BALANCE = {
   enemyHp: (stage) => 40 * 1.27 ** (stage - 1),
   enemyGold: (stage) => 5 * 1.2 ** (stage - 1),
-  contactDamage: (stage) => 1.1 ** (stage - 1),
+  enemyDamage: (stage) => 1.1 ** (stage - 1),
 
   spawnInterval: 0.1,
   spawnClearance: 130,
