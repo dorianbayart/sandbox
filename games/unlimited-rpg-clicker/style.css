@@ -31,6 +31,9 @@
   --game-blast: #c4532b;
   --game-life: #1d8a56;
   --game-track: #cdd2da;
+  --game-field: #d3e6d6;
+  --game-tuft: #a9cdb2;
+  --game-tread: #b4d2ba;
   --game-item: #cdd2da;
   --game-common: #7b8494;
   --game-rare: #1f6fd0;
@@ -62,6 +65,9 @@
     --game-blast: #ffb27a;
     --game-life: #6dbb92;
     --game-track: #3a4048;
+    --game-field: #17251d;
+    --game-tuft: #274133;
+    --game-tread: #21352a;
     --game-item: #4a515b;
     --game-common: #a3a9b3;
     --game-rare: #6fb1ff;
@@ -128,10 +134,18 @@ body[data-screen='game'] #menu {
 
 /* --- Menu --- */
 
+body[data-screen='menu'] {
+  background: var(--game-field);
+}
+
 #menu {
-  max-width: 60rem;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  max-width: 80rem;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 1.75rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left));
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
 #menu nav {
@@ -140,9 +154,15 @@ body[data-screen='game'] #menu {
   justify-content: space-between;
 }
 
+#menu .back,
+#menu footer,
+#menu footer a {
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
 #language {
   display: flex;
-  border: 1px solid var(--hairline);
   border-radius: 12px;
   background: var(--sheet);
 }
@@ -150,7 +170,6 @@ body[data-screen='game'] #menu {
 #language button {
   border: 0;
   background: none;
-  color: var(--pencil);
   font-size: 0.9375rem;
 }
 
@@ -160,68 +179,120 @@ body[data-screen='game'] #menu {
 }
 
 #menu h1 {
-  margin: 0.75rem 0;
-  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  font-size: clamp(1.75rem, 1rem + 4vw, 3.25rem);
 }
 
-#menu > p {
-  max-width: 60ch;
-  color: var(--pencil);
-}
-
+/* Side by side. The rows are shared, so that the three windows have the same height. */
 #modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem;
-  margin: 1.5rem 0 2.5rem;
+  grid-template: minmax(10rem, 1fr) repeat(3, auto) / repeat(3, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+#modes li {
+  display: contents;
+}
+
 .mode {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  height: 100%;
-  padding: 1rem;
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
   background: var(--sheet);
   color: var(--ink);
+  text-align: center;
   text-decoration: none;
 }
 
-.mode:hover {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 1px var(--ring);
-}
-
-.mode canvas {
-  height: 76px;
-  margin-bottom: 0.5rem;
-  align-self: flex-start;
-  image-rendering: pixelated;
+.mode > :not(.window) {
+  padding-inline: 0.75rem;
 }
 
 .mode h2 {
+  padding-top: 0.5rem;
   font-size: 1.375rem;
 }
 
 .mode p {
   color: var(--pencil);
+  line-height: 1.35;
 }
 
 .mode .progress {
-  margin-top: auto;
-  padding-top: 0.5rem;
+  padding-bottom: 0.75rem;
   color: var(--ink);
   font-weight: 600;
 }
 
-#menu footer,
-#menu footer a {
-  color: var(--pencil);
-  font-size: 0.875rem;
+/* The canvas follows the window, never the other way round. */
+.window {
+  position: relative;
+  border-bottom: 2px solid var(--ink);
+}
+
+.window canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@media (hover: hover) {
+  .mode:hover {
+    outline: 3px solid var(--fern);
+  }
+}
+
+/* One above the other, the texts beside the window to keep it close to a square. */
+@media (orientation: portrait) {
+  #modes {
+    grid-template: none / minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 0.75rem;
+  }
+
+  .mode {
+    grid-row: auto;
+    grid-template: 1fr auto 1fr / minmax(0, 3fr) minmax(0, 2fr);
+    row-gap: 0.375rem;
+    min-height: 9rem;
+    text-align: left;
+  }
+
+  .mode > :not(.window) {
+    grid-column: 2;
+  }
+
+  .mode h2 {
+    align-self: end;
+    padding-top: 0.75rem;
+  }
+
+  .window {
+    grid-row: 1 / -1;
+    border-right: 2px solid var(--ink);
+    border-bottom: 0;
+  }
+}
+
+/* Phones held sideways. */
+@media (max-height: 480px) and (orientation: landscape) {
+  #menu h1 {
+    font-size: 1.5rem;
+  }
+
+  #modes {
+    grid-template-rows: minmax(8rem, 1fr);
+  }
+
+  .mode p:not(.progress) {
+    display: none;
+  }
 }
 
 /* --- Game --- */
@@ -229,6 +300,7 @@ body[data-screen='game'] #menu {
 #game {
   position: fixed;
   inset: 0;
+  background: var(--paper);
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 16rem;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -500,8 +572,8 @@ body[data-screen='game'] #menu {
 }
 
 #gear-worn .cell {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
 }
 
 #gear-dialog {
@@ -657,47 +729,6 @@ dialog .primary {
   color: var(--paper);
 }
 
-.mode .tagline {
-  display: none;
-}
-
-/* The three modes side by side, with the short text. */
-@media (max-width: 599px) {
-  #modes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .mode {
-    align-items: center;
-    padding: 0.75rem 0.375rem;
-    text-align: center;
-  }
-
-  .mode canvas {
-    align-self: center;
-    max-width: 100%;
-    height: 56px;
-  }
-
-  .mode h2 {
-    font-size: 1.0625rem;
-  }
-
-  .mode p {
-    font-size: 0.875rem;
-    line-height: 1.35;
-  }
-
-  .mode .rule {
-    display: none;
-  }
-
-  .mode .tagline {
-    display: block;
-  }
-}
-
 /* Phones, and narrow windows: the shop goes under the thumb. */
 @media (max-width: 700px) and (orientation: portrait) {
   #game {
@@ -755,6 +786,24 @@ dialog .primary {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The game opens from the card picked in the menu, which leaves its colour around for that time. */
+  #game {
+    animation: open 0.35s ease-in;
+  }
+
+  body[data-screen='game'] {
+    animation: keep-field 0.35s;
+  }
+
+  @keyframes open {
+    from { clip-path: circle(0 at var(--open-x, 50%) var(--open-y, 50%)); }
+    to { clip-path: circle(150vmax at var(--open-x, 50%) var(--open-y, 50%)); }
+  }
+
+  @keyframes keep-field {
+    from, to { background: var(--game-field); }
+  }
+
   #progress i {
     transition: scale 0.15s;
   }

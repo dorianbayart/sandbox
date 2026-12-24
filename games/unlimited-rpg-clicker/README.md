@@ -41,6 +41,7 @@ src/
   content/   what the game is made of: modes, enemies, behaviors, projectiles, maps, upgrades
   view/      PixiJS: reads the state, never changes it. Sprites are text in sprites.js
   ui/        HTML: menu, HUD
+  demo/      the modes played by a bot in the menu, on 2D canvases, with the rules of core/
   i18n/      every text of the game, one file per language
   input.js   pointers and keys -> taps and a direction
   main.js    wires everything, the URL hash is the current screen
@@ -56,7 +57,7 @@ src/
 | A way to move or attack | `content/behaviors.js` |
 | A projectile | `content/projectiles.js`: `onHit(game, shot, target)` decides of the effect, `game.enemiesWithin()` helps for an area, `hostile` for the enemies' ones |
 | A map | `content/maps.js`: `size` larger than the screen makes the camera scroll, `obstacles` stop bodies and shells |
-| A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward` |
+| A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward`. Its demo for the menu is a script in `demo/bot.js` |
 | A family of items, an affix, a legendary power | `content/gear/`: items drop with it at once, saves included |
 | A text, a language | `i18n/`: one file per language, all with the same keys. Everything above needs its name there, and `npm test` says what is missing |
 | A sprite | `view/sprites.js`, colours in `style.css` (`--game-*`) |

@@ -7,13 +7,14 @@ import { PROJECTILES } from '../src/content/projectiles.js';
 import { UPGRADES } from '../src/content/upgrades.js';
 import { AFFIXES } from '../src/content/gear/affixes.js';
 import { BASES } from '../src/content/gear/bases.js';
+import { SCRIPTS } from '../src/demo/bot.js';
 import { SPRITES } from '../src/view/sprites.js';
 
 test('modes only refer to content that exists', () => {
   for (const [id, mode] of Object.entries(MODES)) {
     assert.ok(MAPS[mode.map], `${id}: map`);
     assert.ok(PROJECTILES[mode.projectile], `${id}: projectile`);
-    for (const sprite of mode.icon) assert.ok(SPRITES[sprite], `${id}: icon`);
+    assert.ok(SCRIPTS[id], `${id}: a script for the demo of the menu`);
     assert.ok(['auto', 'manual'].includes(mode.control), `${id}: control`);
     for (const upgrade of mode.shop) assert.ok(UPGRADES[upgrade], `${id}: ${upgrade}`);
     for (const enemy of [mode.boss, ...mode.enemies.map(({ type }) => type)]) assert.ok(ENEMIES[enemy], `${id}: ${enemy}`);

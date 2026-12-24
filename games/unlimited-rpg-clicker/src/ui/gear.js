@@ -114,7 +114,7 @@ export class GearPanel {
     const cell = h(tag, { className: 'cell' });
     if (!item) return cell;
     const theme = this.getTheme();
-    cell.append(spriteCanvas([BASES[item.base].sprite], { ...theme, rarity: theme[item.rarity] }));
+    cell.append(spriteCanvas(BASES[item.base].sprite, { ...theme, rarity: theme[item.rarity] }));
     cell.dataset.rarity = item.rarity;
     return cell;
   }

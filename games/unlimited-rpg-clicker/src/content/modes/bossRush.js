@@ -1,5 +1,4 @@
 export const bossRush = {
-  icon: ['boss'],
   map: 'field',
   control: 'auto',
   projectile: 'shell',

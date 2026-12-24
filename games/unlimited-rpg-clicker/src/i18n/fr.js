@@ -1,8 +1,11 @@
 const NBSP = '\u00a0';
 
-const plural = (count, word) => `${count}${NBSP}${word}${count > 1 ? 's' : ''}`;
+const plural = (count, one, many = `${one}s`) => `${count}${NBSP}${count > 1 ? many : one}`;
 
-/** Adjectives follow the name and agree with it: [masculine, feminine], or one form for both. */
+/**
+ * Written for French, not translated word for word.
+ * Adjectives follow the name and agree with it: [masculine, feminine], or one form for both.
+ */
 const gear = {
   bases: {
     barrel: 'Canon',
@@ -10,31 +13,32 @@ const gear = {
     loader: 'Chargeur',
     scope: 'Viseur',
     fuse: 'Mèche',
-    plate: 'Plaque',
+    plate: 'Cuirasse',
     battery: 'Batterie',
     autopilot: 'Autopilote',
     magnet: 'Aimant',
   },
+  // The labels come after a percentage: +12 % de portée.
   affixes: {
-    damage: { label: 'canon', prefix: ['lourd', 'lourde'], suffix: 'de la Ruine' },
-    click: { label: 'tap', prefix: ['zélé', 'zélée'], suffix: 'du Poing' },
-    speed: { label: 'cadence de tir', prefix: 'rapide', suffix: 'de la Hâte' },
-    range: { label: 'portée', prefix: ['perçant', 'perçante'], suffix: 'du Faucon' },
-    blast: { label: 'rayon d’explosion', prefix: ['volatil', 'volatile'], suffix: 'du Tonnerre' },
-    armor: { label: 'blindage', prefix: 'robuste', suffix: 'de l’Ours' },
-    critChance: { label: 'chances de critique', prefix: ['chanceux', 'chanceuse'], suffix: 'de la Fortune' },
-    critPower: { label: 'dégâts critiques', prefix: ['cruel', 'cruelle'], suffix: 'de la Douleur' },
-    boss: { label: 'dégâts aux boss', prefix: ['royal', 'royale'], suffix: 'du Chasseur' },
-    offlineTime: { label: 'durée hors ligne', prefix: ['patient', 'patiente'], suffix: 'de la Longue Nuit' },
-    offlineRate: { label: 'or hors ligne', prefix: 'infatigable', suffix: 'du Dormeur' },
-    gold: { label: 'or', prefix: ['doré', 'dorée'], suffix: 'de l’Avarice' },
+    damage: { label: 'de dégâts du canon', prefix: ['lourd', 'lourde'], suffix: 'du Carnage' },
+    click: { label: 'de force de frappe', prefix: ['nerveux', 'nerveuse'], suffix: 'du Cogneur' },
+    speed: { label: 'de cadence de tir', prefix: ['fulgurant', 'fulgurante'], suffix: 'de l’Éclair' },
+    range: { label: 'de portée', prefix: ['vigilant', 'vigilante'], suffix: 'du Faucon' },
+    blast: { label: 'de rayon d’explosion', prefix: 'instable', suffix: 'du Tonnerre' },
+    armor: { label: 'de blindage', prefix: 'robuste', suffix: 'de l’Ours' },
+    critChance: { label: 'de chances de critique', prefix: ['chanceux', 'chanceuse'], suffix: 'de la Fortune' },
+    critPower: { label: 'de dégâts critiques', prefix: ['cruel', 'cruelle'], suffix: 'du Bourreau' },
+    boss: { label: 'de dégâts contre les boss', prefix: 'régicide', suffix: 'du Chasseur' },
+    offlineTime: { label: 'de durée des gains hors ligne', prefix: ['patient', 'patiente'], suffix: 'de l’Hibernation' },
+    offlineRate: { label: 'de gains hors ligne', prefix: 'infatigable', suffix: 'du Rentier' },
+    gold: { label: 'd’or', prefix: ['doré', 'dorée'], suffix: 'du Pactole' },
   },
   powers: {
-    twin: { label: 'Jumeau', text: 'Tire un obus de plus' },
-    piercing: { label: 'Transpercement', text: `Les obus traversent 2${NBSP}ennemis` },
-    explosive: { label: 'Explosion', text: `Les obus explosent pour 40${NBSP}% de leurs dégâts` },
-    conductor: { label: 'Conduction', text: `Les taps rebondissent sur 2${NBSP}autres ennemis pour 50${NBSP}%` },
-    overload: { label: 'Surcharge', text: `Un ennemi tué a 15${NBSP}% de chances d’exploser pour 3${NBSP}tirs de canon` },
+    twin: { label: 'Tir jumelé', text: 'Tire un obus de plus' },
+    piercing: { label: 'Tir perforant', text: `Les obus traversent 2${NBSP}ennemis` },
+    explosive: { label: 'Obus explosifs', text: `Les obus explosent et infligent 40${NBSP}% de leurs dégâts alentour` },
+    conductor: { label: 'Arc électrique', text: `Tes frappes ricochent sur 2${NBSP}autres ennemis, à 50${NBSP}% de leur force` },
+    overload: { label: 'Surcharge', text: `Un ennemi abattu a 15${NBSP}% de chances d’exploser avec la force de 3${NBSP}obus` },
   },
   rarities: { common: 'Commun', rare: 'Rare', epic: 'Épique', legendary: 'Légendaire' },
 };
@@ -43,7 +47,7 @@ const FEMININE = new Set(['fuse', 'plate', 'battery']);
 
 const agree = (adjective, base) => (Array.isArray(adjective) ? adjective[FEMININE.has(base) ? 1 : 0] : adjective);
 
-const reasons = { tank: 'Tank détruit', boss: 'Le boss s’est enfui' };
+const reasons = { tank: 'Tank détruit', boss: 'Le boss t’a échappé' };
 
 export const fr = {
   locale: 'fr',
@@ -67,33 +71,33 @@ export const fr = {
   },
 
   menu: {
-    intro: 'Choisis un mode. Chacun garde sa propre progression, et rapporte un peu d’or en ton absence.',
     language: 'Langue',
     newGame: 'Nouvelle partie',
-    progress: (stage, best) => `Étape ${stage}, record ${best}`,
+    progress: (stage, best) => `Niveau${NBSP}${stage}, record${NBSP}${best}`,
   },
 
+  /** The names of the modes stay in English, as players know them. */
   modes: {
     'boss-rush': {
       label: 'Boss Rush',
-      tagline: 'Bats les boss',
-      rule: `Tape les ennemis pour aider ton tank. Toutes les 5${NBSP}étapes, un boss${NBSP}: bats-le en 30${NBSP}secondes, et tape ses tirs avant qu’ils te touchent.`,
+      tagline: 'Les boss ripostent',
+      rule: `Tape sur les ennemis et sur les tirs des boss. Un boss débarque tous les 5${NBSP}niveaux${NBSP}: tu as 30${NBSP}secondes pour l’abattre.`,
     },
     'chain-reaction': {
-      label: 'Réaction en chaîne',
-      tagline: 'Fais sauter les mines',
-      rule: 'Les mines font exploser leurs voisines, et les longues chaînes rapportent plus. À toi de choisir laquelle déclencher.',
+      label: 'Chain Reaction',
+      tagline: 'Fais tout sauter',
+      rule: `Une mine qui saute emporte ses voisines${NBSP}: plus la chaîne est longue, plus ça rapporte.`,
     },
     survivor: {
-      label: 'Survie',
-      tagline: 'Pilote et reste en vie',
-      rule: 'Pilote le tank, tout le monde te chasse. Tape n’importe où pour repousser les ennemis. Une défaite termine la partie.',
+      label: 'Survivor',
+      tagline: 'Esquive et survis',
+      rule: 'Pilote ton tank, ils sont tous à tes trousses. Tape n’importe où pour les repousser. Une seule défaite et c’est fini.',
     },
   },
 
   upgrades: {
     damage: 'Canon',
-    click: 'Tap',
+    click: 'Frappe',
     speed: 'Cadence',
     range: 'Portée',
     blast: 'Explosion',
@@ -102,46 +106,46 @@ export const fr = {
 
   hud: {
     back: '← Modes',
-    stage: (stage) => `Étape ${stage}`,
-    stageProgress: 'Progression de l’étape',
+    stage: (stage) => `Niveau ${stage}`,
+    stageProgress: 'Progression du niveau',
     bossTime: (seconds) => `Boss ${seconds}${NBSP}s`,
-    bossArrives: `Boss${NBSP}!`,
+    bossArrives: `Un boss arrive${NBSP}!`,
     gold: 'or',
-    level: (level, value) => `Niv.${NBSP}${level}, ${value}`,
+    level: (level, value) => `Rang${NBSP}${level}, ${value}`, // "niveau" is the stage
     max: 'Max',
-    legendary: (name, power) => `Légendaire${NBSP}! ${name}${NBSP}: ${power.toLowerCase()}`,
+    legendary: (name, power) => `Objet légendaire${NBSP}! ${name}${NBSP}: ${power.toLowerCase()}`,
   },
 
   defeat: {
     reasons,
-    stages: (from, to) => `Étape ${from} → ${to}`,
-    lost: (count) => (count ? `Tu perds ${plural(count, 'étape')}.` : 'Tu recommences l’étape.'),
-    gameOver: 'Partie terminée',
-    at: (reason, stage) => `${reasons[reason]} à l’étape ${stage}`,
-    record: 'Ta meilleure partie jusqu’ici.',
-    best: (stage) => `Ton record${NBSP}: étape ${stage}.`,
-    cores: (count) => `Tu gagnes ${count}${NBSP}${count > 1 ? 'noyaux' : 'noyau'} pour les prochaines parties.`,
-    gearKept: 'Tu gardes l’équipement que tu portes.',
-    newRun: 'Nouvelle partie',
+    stages: (from, to) => `Niveau ${from} → ${to}`,
+    lost: (count) => (count ? `Tu recules de ${plural(count, 'niveau', 'niveaux')}.` : 'Tu reprends ce niveau au début.'),
+    gameOver: 'Game over',
+    at: (reason, stage) => `${reasons[reason]} au niveau ${stage}`,
+    record: `Ta meilleure partie${NBSP}!`,
+    best: (stage) => `Ton record${NBSP}: niveau ${stage}.`,
+    cores: (count) => `Tu gagnes ${plural(count, 'médaille')} pour la suite.`,
+    gearKept: 'L’équipement que tu portes est conservé.',
+    newRun: 'Rejouer',
   },
 
   away: {
-    title: 'Te revoilà',
-    gold: (gold) => `+${gold} or`,
+    title: `Te revoilà${NBSP}!`,
+    gold: (gold) => `+${gold} d’or`,
     text: ({ away, paid, rate }) =>
-      `Gagné pendant ton absence de ${away}${paid ? ` (${paid} payée au maximum)` : ''}, à ${rate} de tes gains. Certains équipements améliorent la durée et le taux.`,
+      `En ton absence (${away}), ton tank a tourné à ${rate} de son rythme habituel${paid ? `, pendant ${paid} au maximum` : ''}. Certains équipements améliorent ces gains.`,
     continue: 'Continuer',
   },
 
   restart: {
-    button: (cores) => `Recommencer pour +${cores}${NBSP}${cores > 1 ? 'noyaux' : 'noyau'}`,
-    locked: (stage) => `Bonus de redémarrage dès l’étape ${stage}`,
-    title: `Recommencer ce mode${NBSP}?`,
+    button: (cores) => `Nouveau départ${NBSP}: +${plural(cores, 'médaille')}`,
+    locked: (stage) => `Nouveau départ possible au niveau ${stage}`,
+    title: `Prendre un nouveau départ${NBSP}?`,
     text: (damage) =>
-      `Tu repars à l’étape 1 et tu perds ton or, tes améliorations et ton sac. Tu gardes l’équipement que tu portes, et +${damage} de dégâts pour toujours.`,
-    cancel: 'Continuer à jouer',
-    confirm: 'Recommencer',
-    done: 'Retour à l’étape 1, en plus fort.',
+      `Tu reviens au niveau 1, sans ton or, tes améliorations ni le contenu de ton sac. En échange, tu gardes l’équipement que tu portes et tu infliges ${damage} de dégâts en plus, pour toujours.`,
+    cancel: 'Pas maintenant',
+    confirm: 'Repartir de zéro',
+    done: `Retour au niveau 1, mais plus fort${NBSP}!`,
   },
 
   gear: {
@@ -150,20 +154,20 @@ export const fr = {
     close: 'Fermer',
     bag: 'Sac',
     fresh: (count) => (count > 1 ? `${count} nouveaux` : `${count} nouveau`),
-    worn: 'Tu portes',
-    swapWith: 'L’échanger avec',
-    hint: 'Tape un objet pour le comparer à ce que tu portes.',
-    empty: 'Ton sac est vide. Les ennemis laissent tomber des objets, et les boss à chaque fois.',
-    emptySlot: 'Emplacement vide',
+    worn: 'Équipé',
+    swapWith: 'Équiper à la place de',
+    hint: 'Touche un objet pour le comparer à ton équipement.',
+    empty: 'Ton sac est vide. Les ennemis laissent parfois tomber un objet, les boss à tous les coups.',
+    emptySlot: 'Emplacement libre',
     rarityLevel: (rarity, level) => `${gear.rarities[rarity]}, niveau ${level}`,
-    swap: 'Échanger',
+    swap: 'Remplacer',
     equip: 'Équiper',
-    swapLabel: (worn, item) => `Échanger ${worn} contre ${item}`,
+    swapLabel: (worn, item) => `Remplacer ${worn} par ${item}`,
     equipLabel: (item) => `Équiper ${item}`,
-    powerGained: (power) => `Pouvoir ${gear.powers[power].label}`,
-    powerLost: (power) => `Pouvoir ${gear.powers[power].label} perdu`,
-    noChange: 'Aucun changement',
+    powerGained: (power) => `Pouvoir gagné${NBSP}: ${gear.powers[power].label}`,
+    powerLost: (power) => `Pouvoir perdu${NBSP}: ${gear.powers[power].label}`,
+    noChange: 'Aucune différence',
     scrap: 'Recycler',
-    scrapGold: (gold) => `+${gold} or`,
+    scrapGold: (gold) => `+${gold} d’or`,
   },
 };

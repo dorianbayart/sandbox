@@ -60,28 +60,27 @@ export const en = {
       .join(' '),
 
   menu: {
-    intro: 'Pick a mode. Each one keeps its own progress, and earns a little gold while you are away.',
     language: 'Language',
     newGame: 'New game',
-    progress: (stage, best) => `Stage ${stage}, best ${best}`,
+    progress: (stage, best) => `Stage\u00a0${stage}, best\u00a0${best}`,
   },
 
-  /** tagline: the rule in short, for the menu on phones. */
+  /** tagline: a few words for the menu. rule: shown when the mode opens. */
   modes: {
     'boss-rush': {
       label: 'Boss Rush',
-      tagline: 'Beat the bosses',
-      rule: 'Tap the enemies to help your tank. Every 5th stage is a boss: beat it in 30 seconds, and tap its shots before they hit you.',
+      tagline: 'Bosses shoot back',
+      rule: 'Tap the enemies, and the shots of the bosses. A boss comes every 5 stages: you have 30 seconds to beat it.',
     },
     'chain-reaction': {
       label: 'Chain Reaction',
-      tagline: 'Blow up the mines',
-      rule: 'Mines blow up their neighbours, and long chains pay more. Choose which one to pop.',
+      tagline: 'Blow it all up',
+      rule: 'A mine takes its neighbours with it: the longer the chain, the more it pays.',
     },
     survivor: {
       label: 'Survivor',
-      tagline: 'Drive and stay alive',
-      rule: 'Drive the tank, everything hunts you. Tap anywhere to push the enemies away. One defeat ends the run.',
+      tagline: 'Dodge and survive',
+      rule: 'Drive your tank, everything hunts you. Tap anywhere to push the enemies back. One defeat ends the run.',
     },
   },
 
@@ -123,7 +122,7 @@ export const en = {
     title: 'Welcome back',
     gold: (gold) => `+${gold} gold`,
     text: ({ away, paid, rate }) =>
-      `Earned while you were away for ${away}${paid ? `, paid for ${paid} at most` : ''}, at ${rate} of your income. Some gear improves both.`,
+      `While you were away (${away}), your tank kept going at ${rate} of its usual pace${paid ? `, for ${paid} at most` : ''}. Some gear improves these gains.`,
     continue: 'Continue',
   },
 

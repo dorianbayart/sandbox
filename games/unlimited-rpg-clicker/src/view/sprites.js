@@ -265,23 +265,16 @@ export const spritePivot = (id) => {
   return SPRITES[id].pivot ?? { x: width / 2, y: height / 2 };
 };
 
-/** Same drawing for the HTML pages, without PixiJS. The sprites are stacked on their pivots. */
-export const spriteCanvas = (ids, theme, pixel = 4) => {
-  const layers = ids.map((id) => ({ id, pivot: spritePivot(id), size: spriteSize(id) }));
-  const left = Math.max(...layers.map(({ pivot }) => pivot.x));
-  const top = Math.max(...layers.map(({ pivot }) => pivot.y));
-  const width = left + Math.max(...layers.map(({ pivot, size }) => size.width - pivot.x));
-  const height = top + Math.max(...layers.map(({ pivot, size }) => size.height - pivot.y));
-
+/** Same drawing for the HTML pages and the 2D canvases, without PixiJS. */
+export const spriteCanvas = (id, theme, pixel = 4) => {
+  const { width, height } = spriteSize(id);
   const canvas = document.createElement('canvas');
   canvas.width = width * pixel;
   canvas.height = height * pixel;
   const ctx = canvas.getContext('2d');
-  for (const { id, pivot } of layers) {
-    paintSprite(id, theme, (x, y, length, color) => {
-      ctx.fillStyle = color;
-      ctx.fillRect((x + left - pivot.x) * pixel, (y + top - pivot.y) * pixel, length * pixel, pixel);
-    });
-  }
+  paintSprite(id, theme, (x, y, length, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x * pixel, y * pixel, length * pixel, pixel);
+  });
   return canvas;
 };
