@@ -104,7 +104,7 @@ test('survivor: hunters do not pile up', () => {
 });
 
 test('a boss that survives its timer sends the player back', () => {
-  const game = create('boss-rush', { stage: 5 });
+  const game = create('chain-reaction', { stage: 5 });
   game.tank.reload = Infinity;
   for (let i = 0; i <= BALANCE.bossTime * 10 + 1; i++) game.update(0.1);
   assert.equal(game.progress.stage, 4);
@@ -133,15 +133,31 @@ test('boss rush: the boss fires, its shots reach the tank unless they are tapped
   assert.ok(hpAfter(false).hp < 90);
 });
 
-test('boss rush: losing the tank costs a stage and clears the shots', () => {
-  const game = create('boss-rush', { stage: 5 });
+test('boss rush: losing the tank costs 10 stages and clears the shots', () => {
+  const events = [];
+  const game = create('boss-rush', { stage: 25, maxStage: 25 }, (name, data) => events.push([name, data]));
   addEnemy(game, 'bossGunner', 400, 100);
   for (let i = 0; i < 100; i++) game.step(1 / 60);
   game.damageTank(1000);
   game.step(1 / 60);
-  assert.equal(game.progress.stage, 4);
-  assert.equal(game.projectiles.filter(({ type }) => type.hostile).length, 0);
+  assert.equal(game.progress.stage, 15);
+  assert.equal(game.progress.maxStage, 25, 'the record stays');
+  assert.deepEqual(events.at(-1), ['tankLost', { from: 25, to: 15 }]);
+  assert.equal(game.projectiles.length, 0);
   assert.equal(game.tank.hp, 100);
+
+  for (let i = 0; i < 120; i++) game.step(1 / 60);
+  assert.equal(game.enemies.length, 0, 'a moment of respite');
+  assert.equal(game.bossTime, BALANCE.bossTime, 'the clock waits for the boss');
+});
+
+test('boss rush: never below stage 1, and no repair before a boss', () => {
+  const game = create('boss-rush', { stage: 4 });
+  game.tank.hp = 30;
+  game.enterStage(5);
+  assert.equal(game.tank.hp, 30);
+  game.loseTank();
+  assert.equal(game.progress.stage, 1);
 });
 
 test('the boss health goes from full to empty', () => {

@@ -8,7 +8,7 @@ export const bossRush = {
   enemies: [{ type: 'mine', weight: 1 }],
   boss: 'bossGunner',
   mortal: true, // the tank can be destroyed, only by the bosses here
-  repairBeforeBoss: true,
+  stagesLostOnDeath: 10,
   crowd: 5,
   killsPerStage: 8,
   tapCooldown: 0,

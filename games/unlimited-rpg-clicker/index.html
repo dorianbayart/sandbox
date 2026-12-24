@@ -34,7 +34,13 @@
       <p id="goal"></p>
       <div id="progress" role="progressbar" aria-label="Stage progress"></div>
     </header>
-    <div id="arena"><p id="toast" role="status"></p></div>
+    <div id="arena"><p id="toast" role="status"></p>
+      <div id="defeat" role="alert" hidden>
+        <h2>Tank destroyed</h2>
+        <p id="defeat-stages"></p>
+        <p id="defeat-text"></p>
+      </div>
+    </div>
     <aside>
       <div class="purse">
         <p class="gold"><b id="gold">0</b> gold</p>

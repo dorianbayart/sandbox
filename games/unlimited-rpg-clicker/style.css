@@ -298,6 +298,34 @@ body[data-screen='game'] #menu {
   opacity: 1;
 }
 
+#defeat {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: rgb(110 18 38 / 0.88);
+  color: #ffffff;
+  text-align: center;
+  pointer-events: none; /* the joystick and the taps still work */
+}
+
+#defeat[hidden] {
+  display: none;
+}
+
+#defeat h2 {
+  font-size: 2rem;
+}
+
+#defeat-stages {
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
 .joystick {
   position: absolute;
   z-index: 1;
