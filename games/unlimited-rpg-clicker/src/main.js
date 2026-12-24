@@ -4,7 +4,7 @@ import { Game } from './core/game.js';
 import { itemName } from './core/items.js';
 import { Input } from './input.js';
 import { loadSave, writeSave } from './storage.js';
-import { formatNumber } from './ui/format.js';
+import { formatDuration, formatNumber } from './ui/format.js';
 import { GearPanel } from './ui/gear.js';
 import { Hud } from './ui/hud.js';
 import { renderMenu } from './ui/menu.js';
@@ -13,7 +13,7 @@ import { onThemeChange, readTheme } from './view/theme.js';
 
 const SAVE_EVERY_MS = 2000;
 const MAX_FRAME = 0.1; // a longer frame is a pause, not playing time
-const AWAY_MIN_GOLD = 1;
+const AWAY_MIN_SECONDS = 60; // shorter, it is paid without a message
 
 const arena = document.querySelector('#arena');
 const modeList = document.querySelector('#modes');
@@ -25,6 +25,7 @@ const input = new Input(arena, renderer.camera, (point, reach) => session?.game.
 const gear = new GearPanel(document.body, { getGame: () => session.game, getTheme: () => renderer.theme });
 const hud = new Hud(document.body, {
   onBuy: (id) => session.game.buy(id),
+  onNewRun: () => session.game.newRun(),
   onRestart: () => {
     if (session.game.restart()) hud.notify('Back to stage 1, stronger.');
     gear.reset();
@@ -33,24 +34,33 @@ const hud = new Hud(document.body, {
 });
 
 const MESSAGES = {
-  bossEscaped: () => 'The boss got away: you fall back.',
   stage: ({ boss }) => boss && 'Boss!',
   loot: ({ item }) => item.power && `Legendary! ${itemName(item)}: ${POWERS[item.power].text.toLowerCase()}`,
 };
 
 const onGameEvent = (event, data) => {
   renderer.handle(event, data);
-  if (event === 'tankLost') hud.showDefeat(data);
+  if (event === 'defeat') hud.showDefeat(data);
+  if (event === 'gameOver') {
+    hud.showGameOver(data);
+    gear.reset(); // the bag is lost
+    save();
+  }
   if (event === 'loot') gear.onLoot(data.item);
   const message = MESSAGES[event]?.(data);
   if (message) hud.notify(message);
 };
 
+/** The date of the save starts the offline earnings: never save again while hidden. */
 const save = () => session && writeSave(session.modeId, session.game.progress);
 
 const payOffline = (savedAt) => {
-  const gold = session.game.grantOffline((Date.now() - savedAt) / 1000);
-  if (gold >= AWAY_MIN_GOLD) hud.notify(`While you were away: +${formatNumber(gold)} gold`);
+  const { game } = session;
+  const away = (Date.now() - savedAt) / 1000;
+  const gold = game.grantOffline(away);
+  if (away < AWAY_MIN_SECONDS || gold < 1) return;
+  const paid = formatDuration(Math.min(away, game.offlineMaxSeconds));
+  hud.notify(`While you were away: +${formatNumber(gold)} gold (${paid} at ${Math.round(game.offlineRate * 100)}%)`);
 };
 
 const openMode = (modeId) => {
@@ -107,8 +117,7 @@ document.addEventListener('visibilitychange', () => {
     payOffline(hiddenAt);
   }
 });
-// Not while hidden: the date of the save is the start of the offline earnings.
 setInterval(() => document.hidden || save(), SAVE_EVERY_MS);
-addEventListener('pagehide', save);
+addEventListener('pagehide', () => document.hidden || save());
 addEventListener('hashchange', route);
 route();

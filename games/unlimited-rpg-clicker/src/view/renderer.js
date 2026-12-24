@@ -7,6 +7,19 @@ import { createTextures, destroyTextures } from './textures.js';
 
 const TANK_PIXEL = 2;
 
+/**
+ * Part of a circle, clockwise from the top. Not moveTo().arc(): PixiJS then gets the first point twice,
+ * and the NaN vertices that come out are drawn from the corner of the screen by some GPUs.
+ */
+const arcPoints = ({ x, y }, radius, ratio) => {
+  const steps = Math.max(2, Math.ceil(32 * ratio));
+  const sweep = TAU * Math.max(ratio, 0.01);
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = (sweep * i) / steps - TAU / 4;
+    return { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius };
+  });
+};
+
 /** Draws the state of a Game. Never changes it. */
 export class Renderer {
   static async create(parent, theme) {
@@ -117,11 +130,8 @@ export class Renderer {
 
     if (mode.tapCooldown) {
       const ready = 1 - tank.tapCooldown / mode.tapCooldown;
-      const start = -TAU / 4;
-      gauges
-        .moveTo(tank.x, tank.y - 24)
-        .arc(tank.x, tank.y, 24, start, start + TAU * ready)
-        .stroke({ color: theme.blast, width: 3, alpha: ready < 1 ? 0.5 : 1 });
+      if (ready < 1) gauges.poly(arcPoints(tank, 24, ready), false).stroke({ color: theme.blast, width: 3, alpha: 0.5 });
+      else gauges.circle(tank.x, tank.y, 24).stroke({ color: theme.blast, width: 3 });
     }
   }
 

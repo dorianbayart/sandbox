@@ -197,6 +197,38 @@ export const SPRITES = {
       '....###....',
     ],
   },
+  battery: {
+    colors: ITEM,
+    rows: [
+      '...##.##...',
+      '.#########.',
+      '#ooooooooo#',
+      '#oooo+oooo#',
+      '#ooo++oooo#',
+      '#oo+++++oo#',
+      '#oooo++ooo#',
+      '#oooo+oooo#',
+      '#ooooooooo#',
+      '#ooooooooo#',
+      '.#########.',
+    ],
+  },
+  autopilot: {
+    colors: ITEM,
+    rows: [
+      '..#..#..#..',
+      '.#########.',
+      '.#ooooooo#.',
+      '##o#####o##',
+      '.#o#+++#o#.',
+      '##o#+++#o##',
+      '.#o#+++#o#.',
+      '##o#####o##',
+      '.#ooooooo#.',
+      '.#########.',
+      '..#..#..#..',
+    ],
+  },
   magnet: {
     colors: ITEM,
     rows: [

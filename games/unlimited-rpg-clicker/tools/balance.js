@@ -1,5 +1,5 @@
 /**
- * Plays every mode with a bot and prints the stage reached over time.
+ * Plays every mode with a bot and prints the best stage over time.
  * Usage: npm run balance -- [minutes] [taps per second]
  */
 import { MODES } from '../src/content/modes/index.js';
@@ -48,6 +48,7 @@ const play = (modeId, taps) => {
   for (let i = 1; i <= (minutes * 60) / DT; i++) {
     game.input = kite(game);
     game.update(DT);
+    if (game.isOver) game.newRun();
 
     for (pendingTaps += taps * DT; pendingTaps >= 1; pendingTaps--) {
       const shot = nearest(game.projectiles.filter(({ type }) => type.hostile), game.tank);
@@ -62,7 +63,7 @@ const play = (modeId, taps) => {
 
     const minute = (i * DT) / 60;
     const checkpoint = CHECKPOINTS.find((m) => Math.abs(m - minute) < DT / 120);
-    if (checkpoint) row[`${checkpoint} min`] = game.progress.maxStage;
+    if (checkpoint) row[`${checkpoint} min`] = game.progress.bestStage;
   }
   return { ...row, chain: game.progress.bestChain };
 };

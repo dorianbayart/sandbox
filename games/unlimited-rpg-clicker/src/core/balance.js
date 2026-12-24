@@ -6,7 +6,8 @@ export const BALANCE = {
 
   spawnInterval: 0.1,
   spawnClearance: 130,
-  respiteAfterDeath: 2.5, // seconds without enemies, to read what happened
+  stagesLostOnDefeat: 10,
+  respiteAfterDefeat: 2.5, // seconds without enemies, to read what happened
 
   bossEvery: 5,
   bossTime: 30,
@@ -25,5 +26,5 @@ export const BALANCE = {
     damagePerCore: 0.25,
   },
 
-  offline: { rate: 0.5, maxSeconds: 8 * 3600 },
+  offline: { rate: 0.1, maxSeconds: 3600 }, // before the bonuses of the gear
 };

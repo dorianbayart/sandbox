@@ -15,14 +15,15 @@ const addEnemy = (game, type, x, y) => {
   return enemy;
 };
 
-for (const modeId of Object.keys(MODES)) {
+// Survivor is left out: nobody drives, so its runs end early.
+for (const modeId of Object.keys(MODES).filter((id) => !MODES[id].endsOnDefeat)) {
   test(`${modeId}: ten minutes without a tap still make progress`, () => {
     const game = create(modeId);
     for (let i = 0; i < 10 * 60 * 30; i++) {
       game.update(1 / 30);
       game.mode.shop.forEach((id) => game.buy(id));
     }
-    assert.ok(game.progress.maxStage > 5, `stage ${game.progress.maxStage}`);
+    assert.ok(game.progress.bestStage > 5, `stage ${game.progress.bestStage}`);
     assert.ok(Number.isFinite(game.progress.gold));
     assert.ok(game.enemies.length <= game.mode.crowd);
   });
@@ -85,16 +86,30 @@ test('survivor: a tap pushes small enemies, then has to recharge', () => {
   assert.equal(boss.hp, hp);
 });
 
-test('survivor: contact destroys the tank, which costs a stage', () => {
-  const events = [];
-  const game = create('survivor', { stage: 3 }, (name) => events.push(name));
-  addEnemy(game, 'hunter', game.tank.x, game.tank.y);
-  game.tank.hp = 0.01;
-  game.update(0.05);
-  assert.equal(game.progress.stage, 2);
-  assert.ok(events.includes('tankLost'));
-  assert.ok(game.tank.hp > 90);
-});
+for (const reason of ['tank', 'boss']) {
+  test(`survivor: a defeat (${reason}) ends the run`, () => {
+    const events = [];
+    const worn = { base: 'barrel', rarity: 'common', level: 1, affixes: [{ id: 'damage', roll: 0 }] };
+    const progress = { stage: 25, maxStage: 25, bestStage: 30, gold: 500, levels: { damage: 9 }, gear: { equipped: [worn], bag: [worn] } };
+    const game = create('survivor', progress, (name, data) => events.push([name, data]));
+    addEnemy(game, 'bossHunter', game.tank.x, game.tank.y);
+    if (reason === 'tank') game.tank.hp = 0.01;
+    else game.bossTime = 0.01;
+    game.update(0.05);
+
+    assert.deepEqual(events.at(-1), ['gameOver', { reason, stage: 25, bestStage: 30, cores: 3 }]);
+    const { stage, gold, cores, bestStage } = game.progress;
+    assert.deepEqual({ stage, gold, cores, bestStage }, { stage: 1, gold: 0, cores: 3, bestStage: 30 });
+    assert.equal(game.inventory.equipped.length, 1);
+    assert.equal(game.inventory.bag.length, 0);
+
+    game.update(1);
+    assert.equal(game.enemies.length, 0, 'nothing moves before the new run');
+    game.newRun();
+    game.update(1);
+    assert.ok(game.enemies.length > 0);
+  });
+}
 
 test('survivor: hunters do not pile up', () => {
   const game = create('survivor');
@@ -103,11 +118,11 @@ test('survivor: hunters do not pile up', () => {
   assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 27);
 });
 
-test('a boss that survives its timer sends the player back', () => {
-  const game = create('chain-reaction', { stage: 5 });
+test('a boss that gets away costs 10 stages too', () => {
+  const game = create('chain-reaction', { stage: 25 });
   game.tank.reload = Infinity;
   for (let i = 0; i <= BALANCE.bossTime * 10 + 1; i++) game.update(0.1);
-  assert.equal(game.progress.stage, 4);
+  assert.equal(game.progress.stage, 15);
 });
 
 test('boss rush: the boss fires, its shots reach the tank unless they are tapped', () => {
@@ -142,7 +157,7 @@ test('boss rush: losing the tank costs 10 stages and clears the shots', () => {
   game.step(1 / 60);
   assert.equal(game.progress.stage, 15);
   assert.equal(game.progress.maxStage, 25, 'the record stays');
-  assert.deepEqual(events.at(-1), ['tankLost', { from: 25, to: 15 }]);
+  assert.deepEqual(events.at(-1), ['defeat', { reason: 'tank', from: 25, to: 15 }]);
   assert.equal(game.projectiles.length, 0);
   assert.equal(game.tank.hp, 100);
 
@@ -156,7 +171,7 @@ test('boss rush: never below stage 1, and no repair before a boss', () => {
   game.tank.hp = 30;
   game.enterStage(5);
   assert.equal(game.tank.hp, 30);
-  game.loseTank();
+  game.lose('tank');
   assert.equal(game.progress.stage, 1);
 });
 
@@ -178,11 +193,18 @@ test('restart: not before stage 20, then keeps only the cores and the records', 
   assert.equal(game.stat('damage'), 10 * 1.75);
 });
 
-test('offline earnings are capped, and a clock set back costs nothing', () => {
+test('offline: 10% of the income for one hour, and a clock set back costs nothing', () => {
   const game = create('boss-rush', { income: 2 });
-  assert.equal(game.grantOffline(100), 100);
+  assert.equal(game.grantOffline(100), 20);
   assert.equal(game.grantOffline(-100), 0);
-  assert.equal(game.grantOffline(1e9), BALANCE.offline.maxSeconds);
+  assert.equal(game.grantOffline(1e9), 720);
+});
+
+test('offline: gear improves the time and the rate, never beyond playing', () => {
+  const wear = (id, level) => create('boss-rush', { income: 2, gear: { equipped: [{ base: 'battery', rarity: 'common', level, affixes: [{ id, roll: 0.5 }] }] } });
+  assert.ok(wear('offlineTime', 10).offlineMaxSeconds > 2 * 3600);
+  assert.ok(wear('offlineRate', 10).offlineRate > 0.2);
+  assert.equal(wear('offlineRate', 1e6).offlineRate, 1);
 });
 
 test('projectiles stop on obstacles', () => {

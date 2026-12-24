@@ -6,10 +6,11 @@ import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
 const DEFEAT_MS = 4500;
+const REASONS = { tank: 'Tank destroyed', boss: 'The boss got away' };
 
 /** Gold, stage, shop and restart, around the arena. */
 export class Hud {
-  constructor(root, { onBuy, onRestart }) {
+  constructor(root, { onBuy, onRestart, onNewRun }) {
     const find = (id) => root.querySelector(`#${id}`);
     this.title = find('mode-title');
     this.gold = find('gold');
@@ -18,8 +19,16 @@ export class Hud {
     this.restart = find('restart');
     this.toast = find('toast');
     this.defeat = find('defeat');
+    this.defeatTitle = find('defeat-title');
     this.defeatStages = find('defeat-stages');
     this.defeatText = find('defeat-text');
+    this.newRun = find('new-run');
+    this.newRun.onclick = () => {
+      this.hideDefeat();
+      onNewRun();
+    };
+    // The arena must not take a touch on the button for the joystick.
+    this.newRun.onpointerdown = (event) => event.stopPropagation();
     this.dialog = find('restart-dialog');
     this.dialogText = find('restart-text');
     this.onBuy = onBuy;
@@ -61,15 +70,33 @@ export class Hud {
     this.toastTimer = setTimeout(() => this.toast.classList.remove('visible'), TOAST_MS);
   }
 
-  /** Large, but never blocking: a game left alone has to go on. */
-  showDefeat({ from, to }) {
-    clearTimeout(this.defeatTimer);
+  /** Large, but not blocking: a game left alone has to go on. */
+  showDefeat({ reason, from, to }) {
     const lost = from - to;
-    this.defeatStages.textContent = `Stage ${from} → ${to}`;
-    this.defeatText.textContent = lost ? `You lost ${lost} ${lost > 1 ? 'stages' : 'stage'}.` : 'You start the stage again.';
+    this.openDefeat({
+      title: REASONS[reason],
+      stages: `Stage ${from} → ${to}`,
+      text: lost ? `You lost ${lost} ${lost > 1 ? 'stages' : 'stage'}.` : 'You start the stage again.',
+    });
+    this.defeatTimer = setTimeout(() => this.hideDefeat(), DEFEAT_MS);
+  }
+
+  /** Stays until the player starts again. The shop and the gear can still be used. */
+  showGameOver({ reason, stage, bestStage, cores }) {
+    const record = stage >= bestStage ? 'Your best run so far.' : `Your best: stage ${bestStage}.`;
+    const bonus = cores ? ` You earn ${cores} cores for the next runs.` : '';
+    this.openDefeat({ title: 'Game over', stages: `${REASONS[reason]} at stage ${stage}`, text: `${record}${bonus} You keep the gear you wear.` });
+    this.newRun.hidden = false;
+  }
+
+  openDefeat({ title, stages, text }) {
+    clearTimeout(this.defeatTimer);
+    this.defeatTitle.textContent = title;
+    this.defeatStages.textContent = stages;
+    this.defeatText.textContent = text;
+    this.newRun.hidden = true;
     this.toast.classList.remove('visible');
     this.defeat.hidden = false;
-    this.defeatTimer = setTimeout(() => this.hideDefeat(), DEFEAT_MS);
   }
 
   hideDefeat() {

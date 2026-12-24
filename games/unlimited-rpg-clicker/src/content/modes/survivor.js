@@ -4,7 +4,7 @@ const WAVE = { radius: 110, push: 60, damage: 3 };
 
 export const survivor = {
   label: 'Survivor',
-  rule: 'Drive the tank, everything hunts you. Tap anywhere to push the enemies away.',
+  rule: 'Drive the tank, everything hunts you. Tap anywhere to push the enemies away. One defeat ends the run.',
   icon: ['tank', 'turret'],
   map: 'field',
   control: 'manual',
@@ -12,7 +12,7 @@ export const survivor = {
   enemies: [{ type: 'hunter', weight: 1 }],
   boss: 'bossHunter',
   mortal: true,
-  stagesLostOnDeath: 1,
+  endsOnDefeat: true, // a defeat ends the run, instead of costing stages
   crowd: 9,
   killsPerStage: 8,
   tapCooldown: 0.8,
