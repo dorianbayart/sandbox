@@ -80,7 +80,7 @@ export const isClear = (world, a, b, radius) => !world.obstacles.some((rect) => 
 export const turningPoints = (world, radius, margin) =>
   world.obstacles
     .flatMap((rect) => cornersOf(rect, radius + margin))
-    .filter(({ x, y }) => x >= radius && y >= radius && x <= world.width - radius && y <= world.height - radius)
+    .map(({ x, y }) => ({ x: clamp(x, radius, world.width - radius), y: clamp(y, radius, world.height - radius) }))
     .filter((point) => !obstacleAt(world, point, radius));
 
 /** Pushes a round body out of the obstacles, then back inside the bounds. */

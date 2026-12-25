@@ -42,7 +42,7 @@ const drive = (game, enemies, isBusy, dt) => {
   if (distance(from, tank) > 0.01) tank.heading = angleTo(from, tank);
 };
 
-const SPREAD = 0.14; // radians between two shells
+const SHELL_GAP = 12; // world units between two shells: side by side, or they pass on each side of a distant target
 
 const fire = (game) => {
   const { tank, mode } = game;
@@ -50,12 +50,13 @@ const fire = (game) => {
   tank.reload = 1 / game.stat('speed');
   const shells = 1 + game.inventory.power('extraShells');
   for (let i = 0; i < shells; i++) {
+    const side = (i - (shells - 1) / 2) * SHELL_GAP;
     game.projectiles.push({
       type,
-      x: tank.x,
-      y: tank.y,
+      x: tank.x - Math.sin(tank.aim) * side,
+      y: tank.y + Math.cos(tank.aim) * side,
       radius: type.radius,
-      angle: tank.aim + (i - (shells - 1) / 2) * SPREAD,
+      angle: tank.aim,
       damage: game.stat('damage'),
       life: type.life,
       pierce: game.inventory.power('pierce'),

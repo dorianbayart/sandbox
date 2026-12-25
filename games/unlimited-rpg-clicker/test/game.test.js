@@ -97,9 +97,9 @@ for (const reason of ['tank', 'boss']) {
     else game.bossTime = 0.01;
     game.update(0.05);
 
-    assert.deepEqual(events.at(-1), ['gameOver', { reason, stage: 25, bestStage: 30, cores: 3 }]);
+    assert.deepEqual(events.at(-1), ['gameOver', { reason, stage: 25, bestStage: 30, gain: 3.25 }]);
     const { stage, gold, cores, bestStage } = game.progress;
-    assert.deepEqual({ stage, gold, cores, bestStage }, { stage: 1, gold: 0, cores: 3, bestStage: 30 });
+    assert.deepEqual({ stage, gold, cores, bestStage }, { stage: 1, gold: 0, cores: 9, bestStage: 30 });
     assert.equal(game.inventory.equipped.length, 1);
     assert.equal(game.inventory.bag.length, 0);
 
@@ -187,10 +187,20 @@ test('restart: not before stage 20, then keeps only the cores and the records', 
   assert.equal(create('boss-rush', { stage: 19, maxStage: 19 }).restart(), false);
 
   const game = create('boss-rush', { stage: 25, maxStage: 25, bestStage: 25, gold: 99, levels: { damage: 10 } });
+  assert.equal(game.restartGain, 3.25);
   assert.equal(game.restart(), true);
   const { stage, gold, cores, bestStage, levels } = game.progress;
-  assert.deepEqual({ stage, gold, cores, bestStage, levels }, { stage: 1, gold: 0, cores: 3, bestStage: 25, levels: {} });
-  assert.equal(game.stat('damage'), 10 * 1.75);
+  assert.deepEqual({ stage, gold, cores, bestStage, levels }, { stage: 1, gold: 0, cores: 9, bestStage: 25, levels: {} });
+  assert.equal(game.stat('damage'), 10 * 3.25);
+});
+
+test('ten stages further, a restart is worth it again, however many there were', () => {
+  let cores = 0;
+  for (let stage = 40; stage <= 200; stage += 10) {
+    const game = create('boss-rush', { stage, maxStage: stage, cores });
+    assert.ok(game.restartGain > 4, `stage ${stage}: ${game.restartGain}`);
+    cores += game.coresOnRestart;
+  }
 });
 
 test('offline: 10% of the income for one hour, and a clock set back costs nothing', () => {
@@ -230,16 +240,20 @@ test('a chain that ends the stage does not end the one of the boss with it', () 
   assert.ok(game.enemies.length === 1 && game.enemies[0].type.boss);
 });
 
-test('the map changes after the boss of stage 10, and back after a defeat or a restart', () => {
-  const maps = [];
-  const game = create('boss-rush', { stage: 10 }, (name, data) => name === 'stage' && maps.push(data.newMap));
+test('the walls change every ten stages, and back after a defeat or a restart', () => {
+  const records = [];
+  const game = create('boss-rush', { stage: 10, bestStage: 10 }, (name, data) => name === 'stage' && records.push(data.isRecord));
   assert.equal(game.world.obstacles.length, 0);
   game.enterStage(11);
-  assert.ok(game.world.obstacles.length > 0);
-  game.enterStage(12);
+  const [first] = game.world.obstacles;
+  assert.ok(first);
+  game.enterStage(20);
+  assert.deepEqual(game.world.obstacles[0], first);
+  game.enterStage(21);
+  assert.notDeepEqual(game.world.obstacles[0], first);
   game.lose('tank');
-  assert.equal(game.world.obstacles.length, 0);
-  assert.deepEqual(maps, ['ruins', null, 'field']);
+  assert.deepEqual(game.world.obstacles[0], first);
+  assert.deepEqual(records, [true, true, true, false], 'news are only for the first time');
 
   const late = create('boss-rush', { stage: 25, maxStage: 25 });
   assert.ok(late.world.obstacles.length > 0, 'a save opens on its map');

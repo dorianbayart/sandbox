@@ -70,5 +70,5 @@ export const sumBonuses = (items) => {
   return total;
 };
 
-/** Rough value: decides what leaves a full bag, and the price of scrap. */
+/** Rough value: decides what leaves a full bag. */
 export const itemWorth = ({ level, rarity }) => (level + 5) * RARITIES[rarity].worth;

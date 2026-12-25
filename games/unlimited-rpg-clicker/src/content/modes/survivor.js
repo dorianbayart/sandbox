@@ -4,14 +4,13 @@ import { push } from '../../core/world.js';
 const WAVE = { radius: 110, push: 60, damage: 3 };
 
 export const survivor = {
-  maps: [{ map: 'field' }, { map: 'ruins', from: 11 }],
   control: 'manual',
   projectile: 'shell',
   enemies: [
     { type: 'hunter', weight: 1 },
-    { type: 'clusterHunter', weight: 0.25, from: 11 },
-    { type: 'bruteHunter', weight: 0.25, from: 13 },
-    { type: 'gunner', weight: 0.2, from: 16 },
+    { type: 'clusterHunter', weight: 0.25, from: 16 },
+    { type: 'bruteHunter', weight: 0.25, from: 26 },
+    { type: 'gunner', weight: 0.2, from: 36 },
   ],
   boss: 'bossHunter',
   mortal: true,

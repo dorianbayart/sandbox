@@ -95,9 +95,13 @@ export const fr = {
     },
   },
 
-  /** Said on arrival. */
-  maps: {
-    ruins: `Des ruines${NBSP}! Les murs arrêtent les tirs, et de nouveaux ennemis rôdent.`,
+  /** Said the first time a stage brings something new. The enemies are named by their sprite. */
+  news: {
+    walls: `Des murs${NBSP}! Ils arrêtent tous les tirs.`,
+    otherWalls: `Nouveau terrain${NBSP}: les murs ont changé de place.`,
+    cluster: `Nouvel ennemi, la grappe${NBSP}: elle éclate en trois.`,
+    brute: `Nouvel ennemi, le blindé${NBSP}: lent, mais coriace.`,
+    gunner: `Nouvel ennemi, le tireur${NBSP}: tape pour détruire ses tirs.`,
   },
 
   upgrades: {
@@ -129,7 +133,7 @@ export const fr = {
     at: (reason, stage) => `${reasons[reason]} au niveau ${stage}`,
     record: `Ta meilleure partie${NBSP}!`,
     best: (stage) => `Ton record${NBSP}: niveau ${stage}.`,
-    cores: (count) => `Tu gagnes ${plural(count, 'médaille')} pour la suite.`,
+    stronger: (gain) => `Tes dégâts sont multipliés par ${gain} pour les prochaines parties.`,
     gearKept: 'L’équipement que tu portes est conservé.',
     newRun: 'Rejouer',
   },
@@ -143,11 +147,11 @@ export const fr = {
   },
 
   restart: {
-    button: (cores) => `Nouveau départ${NBSP}: +${plural(cores, 'médaille')}`,
+    button: (gain) => `Nouveau départ${NBSP}: dégâts ×${gain}`,
     locked: (stage) => `Nouveau départ possible au niveau ${stage}`,
     title: `Prendre un nouveau départ${NBSP}?`,
-    text: (damage) =>
-      `Tu reviens au niveau 1, sans ton or, tes améliorations ni le contenu de ton sac. En échange, tu gardes l’équipement que tu portes et tu infliges ${damage} de dégâts en plus, pour toujours.`,
+    text: (gain) =>
+      `Tu reviens au niveau 1, sans ton or, tes améliorations ni le contenu de ton sac. En échange, tu gardes l’équipement que tu portes, et tes dégâts sont multipliés par ${gain} pour toujours.`,
     cancel: 'Pas maintenant',
     confirm: 'Repartir de zéro',
     done: `Retour au niveau 1, mais plus fort${NBSP}!`,
@@ -172,7 +176,6 @@ export const fr = {
     powerGained: (power) => `Pouvoir gagné${NBSP}: ${gear.powers[power].label}`,
     powerLost: (power) => `Pouvoir perdu${NBSP}: ${gear.powers[power].label}`,
     noChange: 'Aucune différence',
-    scrap: 'Recycler',
-    scrapGold: (gold) => `+${gold} d’or`,
+    discard: 'Jeter',
   },
 };

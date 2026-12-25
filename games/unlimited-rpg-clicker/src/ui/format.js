@@ -29,6 +29,9 @@ export const formatBonus = (value) => {
   return `${value < 0 ? '−' : '+'}${t.percent(percent < 10 ? intl(ONE_DIGIT).format(percent) : formatNumber(percent))}`;
 };
 
+/** 2, 1.5, 28 */
+export const formatFactor = (value) => (value < 10 ? intl({ maximumFractionDigits: 1 }).format(value) : formatNumber(value));
+
 /** How to show a stat: the `format` of content/upgrades.js. */
 export const STAT_FORMATS = {
   compact: formatNumber,

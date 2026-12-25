@@ -7,6 +7,7 @@ import { GearPanel } from './ui/gear.js';
 import { Hud } from './ui/hud.js';
 import { renderLanguagePicker, translatePage } from './ui/language.js';
 import { Menu } from './ui/menu.js';
+import { newsOf } from './ui/news.js';
 import { Renderer } from './view/renderer.js';
 import { onThemeChange, readTheme } from './view/theme.js';
 
@@ -37,7 +38,7 @@ const hud = new Hud(document.body, {
 });
 
 const MESSAGES = {
-  stage: ({ boss, newMap }) => (boss ? t.hud.bossArrives : t.maps[newMap]),
+  stage: ({ stage, boss, isRecord }) => (boss ? t.hud.bossArrives : isRecord && newsOf(session.game.mode, stage)),
   loot: ({ item }) => item.power && t.hud.legendary(itemName(item), t.gear.powers[item.power].text),
 };
 

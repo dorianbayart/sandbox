@@ -84,9 +84,13 @@ export const en = {
     },
   },
 
-  /** Said on arrival. */
-  maps: {
-    ruins: 'Ruins! Walls stop the shots, and new enemies are around.',
+  /** Said the first time a stage brings something new. The enemies are named by their sprite. */
+  news: {
+    walls: 'Walls! They stop every shot.',
+    otherWalls: 'New ground: the walls have moved.',
+    cluster: 'New enemy, the cluster: it bursts into three.',
+    brute: 'New enemy, the brute: slow, but tough.',
+    gunner: 'New enemy, the gunner: tap to destroy its shots.',
   },
 
   upgrades: {
@@ -118,7 +122,7 @@ export const en = {
     at: (reason, stage) => `${reasons[reason]} at stage ${stage}`,
     record: 'Your best run so far.',
     best: (stage) => `Your best: stage ${stage}.`,
-    cores: (count) => `You earn ${plural(count, 'core')} for the next runs.`,
+    stronger: (gain) => `Your damage is multiplied by ${gain} for the next runs.`,
     gearKept: 'You keep the gear you wear.',
     newRun: 'New run',
   },
@@ -132,11 +136,11 @@ export const en = {
   },
 
   restart: {
-    button: (cores) => `Restart for +${plural(cores, 'core')}`,
+    button: (gain) => `Restart for ×${gain} damage`,
     locked: (stage) => `Restart bonus from stage ${stage}`,
     title: 'Restart this mode?',
-    text: (damage) =>
-      `You go back to stage 1 and lose your gold, your upgrades and your bag. You keep the gear you wear, and +${damage} damage for good.`,
+    text: (gain) =>
+      `You go back to stage 1 and lose your gold, your upgrades and your bag. You keep the gear you wear, and your damage is multiplied by ${gain} for good.`,
     cancel: 'Keep playing',
     confirm: 'Restart',
     done: 'Back to stage 1, stronger.',
@@ -161,7 +165,6 @@ export const en = {
     powerGained: (power) => `${gear.powers[power].label} power`,
     powerLost: (power) => `${gear.powers[power].label} power lost`,
     noChange: 'No change',
-    scrap: 'Scrap',
-    scrapGold: (gold) => `+${gold} gold`,
+    discard: 'Throw away',
   },
 };
