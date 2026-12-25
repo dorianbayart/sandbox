@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Tally } from '../src/view/tally.js';
 import { constrain, createWorld, isClear, obstacleAt, push } from '../src/core/world.js';
 
 const viewport = { width: 800, height: 600 };
@@ -48,4 +49,23 @@ test('a body pushed against a wall does not jump over it', () => {
   const body = { x: 90, y: 125, radius: 10 };
   push(world, body, 0, 90);
   assert.deepEqual([body.x, body.y], [90, 125]);
+});
+
+test('hits in a row on the same enemy make one number, that grows', () => {
+  const tally = new Tally();
+  const [a, b] = [{}, {}];
+  const labels = [];
+  const hit = (enemy, amount, crit = false) =>
+    tally.add({ enemy, amount, crit }, (total, running) => {
+      const label = running ?? labels[labels.push({}) - 1];
+      return Object.assign(label, { amount: total.amount, crit: total.crit });
+    });
+  hit(a, 10);
+  hit(b, 5);
+  tally.update(0.2);
+  hit(a, 20, true);
+  hit(a, 1);
+  tally.update(0.2);
+  hit(a, 7);
+  assert.deepEqual(labels, [{ amount: 31, crit: true }, { amount: 5, crit: false }, { amount: 7, crit: false }]);
 });

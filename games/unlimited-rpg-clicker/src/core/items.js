@@ -1,12 +1,13 @@
 import { AFFIXES } from '../content/gear/affixes.js';
 import { BASES } from '../content/gear/bases.js';
-import { POWERS } from '../content/gear/powers.js';
 import { RARITIES } from '../content/gear/rarities.js';
+import { WEAPONS } from '../content/weapons/index.js';
+import { weaponsFor } from './arsenal.js';
 import { pickWeighted } from './math.js';
 
 /**
  * An item is plain data, saved as it is:
- * { base, rarity, level, affixes: [{ id, roll }], power? }
+ * { base, rarity, level, affixes: [{ id, roll }], power? }, `power` being a special weapon (content/weapons).
  * `roll` (0 to 1) is the luck of the affix. Values are computed from it when read,
  * so that a change of balance also applies to the items already found.
  */
@@ -40,7 +41,7 @@ export const generateItem = ({ mode, level, fromBoss = false, rarity, rng }) => 
     affixes.push({ id, roll: rng() });
   }
   const item = { base, rarity, level, affixes };
-  if (RARITIES[rarity].hasPower) item.power = pick(Object.keys(POWERS), rng);
+  if (RARITIES[rarity].hasPower) item.power = pick(weaponsFor(mode), rng);
   return item;
 };
 
@@ -53,7 +54,7 @@ export const isItem = (item) =>
       Number.isFinite(item.level) &&
       Array.isArray(item.affixes) &&
       item.affixes.every((affix) => affix && Object.hasOwn(AFFIXES, affix.id) && affix.roll >= 0 && affix.roll <= 1) &&
-      (item.power === undefined || Object.hasOwn(POWERS, item.power)),
+      (item.power === undefined || Object.hasOwn(WEAPONS, item.power)),
   );
 
 /** [{ id, value }], the main affix first. */

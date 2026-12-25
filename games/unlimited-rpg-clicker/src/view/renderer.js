@@ -44,13 +44,15 @@ export class Renderer {
     // From the ground up: the order of the layers is the order of the drawing.
     this.world = app.stage.addChild(new Container());
     this.ground = this.world.addChild(new Ground());
-    this.enemies = this.world.addChild(new SpriteLayer());
+    this.enemies = this.world.addChild(new SpriteLayer({ tintOf: (enemy) => this.statusTint(enemy) }));
+    this.gadgets = this.world.addChild(new SpriteLayer());
     this.projectiles = this.world.addChild(new SpriteLayer());
     this.tank = this.world.addChild(new Container());
     this.gauges = this.world.addChild(new Graphics());
     this.effects = this.world.addChild(new Effects());
 
     this.hull = this.tank.addChild(new Sprite());
+    this.barrels = this.tank.addChild(new Container());
     this.turret = this.tank.addChild(new Sprite());
     this.hull.scale.set(TANK_PIXEL);
     this.turret.scale.set(TANK_PIXEL);
@@ -67,9 +69,9 @@ export class Renderer {
       sprite.texture = this.textures[id].normal;
       sprite.anchor.copyFrom(sprite.texture.defaultAnchor);
     }
-    // Enemies and shells get their new textures at once, before the old ones go.
-    this.enemies.sync([], this.textures);
-    this.projectiles.sync([], this.textures);
+    // The others get their new textures at once, before the old ones go.
+    for (const layer of [this.enemies, this.gadgets, this.projectiles]) layer.sync([], this.textures);
+    this.mountBarrels([]);
     if (old) destroyTextures(old);
   }
 
@@ -89,6 +91,8 @@ export class Renderer {
     if (event === 'damage') this.effects.damage(data, this.theme);
     if (event === 'tankHit') this.effects.tankHit(data, this.theme);
     if (event === 'explosion') this.effects.explosion(data);
+    if (event === 'beam') this.effects.beam(data);
+    if (event === 'bolt') this.effects.bolt(data);
     if (event === 'kill') {
       this.effects.kill(data, this.theme);
       this.ground.marks.crater(data);
@@ -104,16 +108,35 @@ export class Renderer {
 
     this.ground.update(game, dt);
     this.enemies.sync(game.enemies, this.textures);
+    this.gadgets.sync(game.gadgets, this.textures);
     this.projectiles.sync(game.projectiles, this.textures);
     this.drawTank(game);
     this.drawGauges(game);
     this.effects.update(dt, this.theme);
   }
 
-  drawTank({ tank }) {
+  /** Frozen or burning: see content/weapons/shells.js. */
+  statusTint({ frost, burn }) {
+    if (frost) return this.theme.rare;
+    return burn ? this.theme.blast : 0xffffff;
+  }
+
+  drawTank({ tank, arsenal }) {
+    if (this.mounted !== arsenal.barrels) this.mountBarrels(arsenal.barrels);
     this.tank.position.set(tank.x, tank.y);
     this.hull.rotation = tank.heading;
     this.turret.rotation = tank.aim;
+    this.barrels.rotation = tank.aim;
+  }
+
+  mountBarrels(barrels) {
+    this.mounted = barrels;
+    for (const old of this.barrels.removeChildren()) old.destroy();
+    const { normal } = this.textures.cannon;
+    for (const { turn, side } of barrels) {
+      const sprite = this.barrels.addChild(new Sprite({ texture: normal, anchor: normal.defaultAnchor, scale: TANK_PIXEL, rotation: turn }));
+      sprite.position.set(-Math.sin(turn) * side, Math.cos(turn) * side);
+    }
   }
 
   drawGauges(game) {

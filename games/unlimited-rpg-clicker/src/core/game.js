@@ -1,17 +1,22 @@
+import { GADGETS } from '../content/gadgets.js';
 import { mapAt } from '../content/maps.js';
 import { MODES } from '../content/modes/index.js';
+import { PROJECTILES } from '../content/projectiles.js';
 import { UPGRADES } from '../content/upgrades.js';
+import { Arsenal } from './arsenal.js';
 import { BALANCE } from './balance.js';
 import { Inventory } from './inventory.js';
 import { generateItem } from './items.js';
 import { distance, nearest } from './math.js';
 import { updateEnemies } from './systems/enemies.js';
+import { updateGadgets } from './systems/gadgets.js';
 import { updateProjectiles } from './systems/projectiles.js';
 import { createEnemy, updateSpawning } from './systems/spawning.js';
 import { createTank, updateTank } from './systems/tank.js';
 import { constrain, createWorld } from './world.js';
 
 const MAX_STEP = 1 / 60;
+const MAX_PROJECTILES = 200; // weapons that add up must not freeze a phone
 
 const NEW_PROGRESS = {
   gold: 0,
@@ -24,6 +29,7 @@ const NEW_PROGRESS = {
   income: 0, // smoothed gold per second, pays the offline earnings
   levels: {},
   gear: {}, // see Inventory
+  weapons: {}, // see Arsenal
 };
 
 const coreBoost = (cores) => 1 + cores * BALANCE.restart.damagePerCore;
@@ -47,8 +53,12 @@ export class Game {
 
   start(progress) {
     this.inventory = new Inventory(progress.gear);
-    this.progress = { ...progress, levels: { ...progress.levels }, gear: this.inventory };
+    this.arsenal = new Arsenal(this.mode, progress.weapons);
+    this.progress = { ...progress, levels: { ...progress.levels }, gear: this.inventory, weapons: this.arsenal };
+    this.inventory.onChange = () => this.refreshArsenal();
+    this.refreshArsenal();
     this.earned = 0;
+    this.time = 0;
     this.isOver = false; // a run that ended waits for newRun()
     this.buildWorld();
     this.tank = createTank(this.world);
@@ -107,6 +117,17 @@ export class Game {
     return !this.isMaxed(id) && this.progress.gold >= this.cost(id);
   }
 
+  /** Damage per second of the plain cannon: what the weapons that act on their own are measured by. */
+  get firepower() {
+    return this.stat('damage') * this.stat('speed');
+  }
+
+  /** One special weapon for each boss beaten since the last restart. A boss beaten twice counts once. */
+  get weaponsDue() {
+    const beaten = Math.floor((this.progress.maxStage - 1) / BALANCE.bossEvery);
+    return this.arsenal.isFull ? 0 : Math.max(0, beaten - this.arsenal.picks);
+  }
+
   // --- Player actions ---
 
   buy(id) {
@@ -118,6 +139,17 @@ export class Game {
     return true;
   }
 
+  /** The special weapons to choose from, by id. */
+  offerWeapons() {
+    return this.weaponsDue ? this.arsenal.deal(this.rng) : [];
+  }
+
+  takeWeapon(id) {
+    if (!this.weaponsDue || !this.arsenal.take(id)) return false;
+    this.refreshArsenal();
+    return true;
+  }
+
   /** `reach` widens the targets: a finger is less precise than a mouse. */
   tap(point, reach = 14) {
     if (this.isOver || this.tank.tapCooldown > 0) return;
@@ -125,7 +157,7 @@ export class Game {
     this.mode.onTap(this, point, reach);
   }
 
-  /** Back to stage 1 without gold, upgrades nor bag, for a permanent damage bonus. The gear worn is kept. */
+  /** Back to stage 1 without gold, upgrades, special weapons nor bag, for a permanent damage bonus. The gear worn is kept. */
   restart() {
     if (!this.coresOnRestart) return false;
     this.startOver();
@@ -165,7 +197,57 @@ export class Game {
     for (const body of [this.tank, ...this.enemies]) constrain(this.world, body);
   }
 
-  // --- Building blocks for modes and projectiles ---
+  // --- Building blocks for modes, projectiles and weapons ---
+
+  refreshArsenal() {
+    this.arsenal.refresh(this.inventory.powers);
+    this.gadgets = []; // some may belong to a weapon that is gone
+  }
+
+  /** One shell from each barrel of the tank. */
+  fireBarrels() {
+    const { x, y, aim } = this.tank;
+    const damage = this.stat('damage') * (1 + this.arsenal.sum('shellBonus'));
+    for (const { turn, side } of this.arsenal.barrels) {
+      const angle = aim + turn;
+      this.launch(this.mode.projectile, { x: x - Math.sin(angle) * side, y: y + Math.cos(angle) * side, angle, damage, isMain: true });
+    }
+  }
+
+  /** Sends a projectile of the player: from the tank, where it aims and with the damage of the cannon, unless told otherwise. */
+  launch(typeId, shot) {
+    if (this.projectiles.length >= MAX_PROJECTILES) return;
+    const type = PROJECTILES[typeId];
+    const { x, y, aim } = this.tank;
+    this.projectiles.push({
+      type,
+      x,
+      y,
+      angle: aim,
+      radius: type.radius,
+      life: type.life,
+      damage: this.stat('damage'),
+      pierce: this.arsenal.sum('pierce'),
+      bounces: this.arsenal.sum('bounces'),
+      bounceBonus: this.arsenal.sum('bounceBonus'),
+      isMain: false,
+      hit: new Set(), // enemies already gone through
+      ...shot,
+    });
+  }
+
+  /** Puts a gadget of content/gadgets.js on the field, for ever unless it has a `life`. */
+  deploy(typeId, props) {
+    const gadget = { type: GADGETS[typeId], x: 0, y: 0, angle: 0, age: 0, life: Infinity, ...props };
+    this.gadgets.push(gadget);
+    return gadget;
+  }
+
+  /** An explosion that hurts every enemy around. */
+  blast({ x, y }, radius, amount, { except } = {}) {
+    this.emit('explosion', { x, y, radius });
+    for (const enemy of this.enemiesWithin({ x, y }, radius)) if (enemy !== except) this.damage(enemy, amount);
+  }
 
   /** Damage of one tap on the enemy under `point`, if there is one. */
   tapEnemy(point, reach) {
@@ -199,9 +281,10 @@ export class Game {
   damageTank(amount) {
     this.tank.hp -= amount;
     this.emit('tankHit', { x: this.tank.x, y: this.tank.y - this.tank.radius, amount });
+    this.trigger('onTankHit');
   }
 
-  /** Damage of a tap: may be critical, and triggers the powers. */
+  /** Damage of a tap: may be critical, and sets off the special weapons. */
   strike(enemy, base) {
     const { chance, multiplier } = BALANCE.crit;
     const crit = this.rng() < chance + this.inventory.bonus('critChance');
@@ -210,19 +293,20 @@ export class Game {
     this.trigger('onTapHit', enemy, amount);
   }
 
-  /** Calls a hook of the legendary powers worn. */
+  /** Calls a hook of the special weapons: see content/weapons/index.js. */
   trigger(hook, ...args) {
-    for (const power of this.inventory.powers) power[hook]?.(this, ...args);
+    for (const { type, weapon } of this.arsenal.with(hook)) type[hook](this, weapon, ...args);
   }
 
   damage(enemy, amount, { crit = false, chain = 1 } = {}) {
     // One hit can reach several enemies, and the first deaths can end the stage: the others are not there any more.
     if (enemy.hp <= 0 || !this.enemies.includes(enemy)) return;
     if (enemy.type.boss) amount *= 1 + this.inventory.bonus('boss');
+    if (enemy.frost) amount *= 1 + enemy.frost.weakness;
     enemy.hp -= amount;
     enemy.flash = 0.08;
     enemy.chain = Math.max(enemy.chain, chain);
-    this.emit('damage', { x: enemy.x, y: enemy.y - enemy.radius, amount, crit });
+    this.emit('damage', { enemy, x: enemy.x, y: enemy.y - enemy.radius, amount, crit });
     if (enemy.hp <= 0) this.kill(enemy);
   }
 
@@ -303,6 +387,7 @@ export class Game {
   clearField() {
     this.enemies = [];
     this.projectiles = [];
+    this.gadgets = [];
     this.scheduled = [];
     this.spawnDelay = 0;
     this.bossTime = BALANCE.bossTime;
@@ -316,9 +401,11 @@ export class Game {
   }
 
   step(dt) {
+    this.time += dt;
     updateSpawning(this, dt);
     updateTank(this, dt);
     updateProjectiles(this, dt);
+    updateGadgets(this, dt);
     updateEnemies(this, dt);
     this.runScheduled(dt);
     this.updateBossTimer(dt);

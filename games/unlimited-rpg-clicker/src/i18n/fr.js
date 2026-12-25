@@ -1,3 +1,5 @@
+import { weapons } from './weapons.fr.js';
+
 const NBSP = '\u00a0';
 
 const plural = (count, one, many = `${one}s`) => `${count}${NBSP}${count > 1 ? many : one}`;
@@ -33,13 +35,6 @@ const gear = {
     offlineRate: { label: 'de gains hors ligne', prefix: 'infatigable', suffix: 'du Rentier' },
     gold: { label: 'd’or', prefix: ['doré', 'dorée'], suffix: 'du Pactole' },
   },
-  powers: {
-    twin: { label: 'Tir jumelé', text: 'Tire un obus de plus' },
-    piercing: { label: 'Tir perforant', text: `Les obus traversent 2${NBSP}ennemis` },
-    explosive: { label: 'Obus explosifs', text: `Les obus explosent et infligent 40${NBSP}% de leurs dégâts alentour` },
-    conductor: { label: 'Arc électrique', text: `Tes frappes ricochent sur 2${NBSP}autres ennemis, à 50${NBSP}% de leur force` },
-    overload: { label: 'Surcharge', text: `Un ennemi abattu a 15${NBSP}% de chances d’exploser avec la force de 3${NBSP}obus` },
-  },
   rarities: { common: 'Commun', rare: 'Rare', epic: 'Épique', legendary: 'Légendaire' },
 };
 
@@ -67,13 +62,33 @@ export const fr = {
     ]
       .filter(Boolean)
       .join(' ');
-    return power ? `${name} (${gear.powers[power].label})` : name;
+    return power ? `${name} (${weapons[power].label})` : name;
+  },
+
+  weapons,
+
+  arsenal: {
+    title: 'Armes spéciales',
+    choose: 'Choisis une arme',
+    more: (count) => `Encore ${count} à choisir après celle-ci.`,
+    resume: (seconds) => `La partie reprend dans ${seconds}${NBSP}s. Tu pourras choisir plus tard.`,
+    fresh: 'Nouvelle',
+    rank: (rank) => `Rang${NBSP}${rank}`,
+    upgrade: (from, to) => `Rang${NBSP}${from} → ${to}`,
+    take: (weapon) => `Prendre ${weapon}`,
+    owned: 'Tes armes',
+    none: 'Chaque boss vaincu te laisse choisir une arme spéciale. Elles se cumulent, jusqu’au prochain nouveau départ.',
+    button: (count) => `Armes spéciales${NBSP}: ${count}`,
+    close: 'Fermer',
   },
 
   menu: {
     language: 'Langue',
     newGame: 'Nouvelle partie',
     progress: (stage, best) => `Niveau${NBSP}${stage}, record${NBSP}${best}`,
+    saves: 'Sauvegarde',
+    install: 'Installer',
+    update: 'Mettre à jour',
   },
 
   /** The names of the modes stay in English, as players know them. */
@@ -146,12 +161,31 @@ export const fr = {
     continue: 'Continuer',
   },
 
+  saves: {
+    title: 'Transférer mes parties',
+    export: `Pour jouer ailleurs, copie ce code${NBSP}:`,
+    copy: 'Copier le code',
+    copied: `C’est copié${NBSP}!`,
+    byHand: 'Copie le texte sélectionné',
+    import: `Pour récupérer tes parties, colle un code ici${NBSP}:`,
+    invalid: `Ce code ne marche pas. Est-il complet${NBSP}?`,
+    game: (mode, stage) => `${mode}${NBSP}: niveau ${stage}`,
+    confirm: 'Remplacer mes parties',
+    close: 'Fermer',
+  },
+
+  install: {
+    title: 'Installer le jeu',
+    text: `Dans Safari, touche le bouton Partager, puis «${NBSP}Sur l’écran d’accueil${NBSP}». L’application démarre sans tes parties${NBSP}: passe par le bouton «${NBSP}Sauvegarde${NBSP}» pour les retrouver.`,
+    close: 'Compris',
+  },
+
   restart: {
     button: (gain) => `Nouveau départ${NBSP}: dégâts ×${gain}`,
     locked: (stage) => `Nouveau départ possible au niveau ${stage}`,
     title: `Prendre un nouveau départ${NBSP}?`,
     text: (gain) =>
-      `Tu reviens au niveau 1, sans ton or, tes améliorations ni le contenu de ton sac. En échange, tu gardes l’équipement que tu portes, et tes dégâts sont multipliés par ${gain} pour toujours.`,
+      `Tu reviens au niveau 1, sans ton or, tes améliorations, tes armes spéciales ni le contenu de ton sac. En échange, tu gardes l’équipement que tu portes, tes dégâts sont multipliés par ${gain} pour toujours, et d’autres armes t’attendent.`,
     cancel: 'Pas maintenant',
     confirm: 'Repartir de zéro',
     done: `Retour au niveau 1, mais plus fort${NBSP}!`,
@@ -173,8 +207,8 @@ export const fr = {
     equip: 'Équiper',
     swapLabel: (worn, item) => `Remplacer ${worn} par ${item}`,
     equipLabel: (item) => `Équiper ${item}`,
-    powerGained: (power) => `Pouvoir gagné${NBSP}: ${gear.powers[power].label}`,
-    powerLost: (power) => `Pouvoir perdu${NBSP}: ${gear.powers[power].label}`,
+    powerGained: (power) => `Arme gagnée${NBSP}: ${weapons[power].label}`,
+    powerLost: (power) => `Arme perdue${NBSP}: ${weapons[power].label}`,
     noChange: 'Aucune différence',
     discard: 'Jeter',
   },

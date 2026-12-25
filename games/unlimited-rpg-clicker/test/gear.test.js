@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AFFIXES } from '../src/content/gear/affixes.js';
-import { BASES } from '../src/content/gear/bases.js';
 import { MODES } from '../src/content/modes/index.js';
 import { Game } from '../src/core/game.js';
 import { BAG_SIZE, Inventory, SLOTS } from '../src/core/inventory.js';

@@ -37,7 +37,8 @@ export const obstacleAt = (world, point, radius = 0) =>
 
 export const isInside = (world, { x, y }) => x >= 0 && y >= 0 && x <= world.width && y <= world.height;
 
-const gapToSegment = ({ x, y }, a, b) => {
+/** Distance between a point and the segment from `a` to `b`. */
+export const gapToSegment = ({ x, y }, a, b) => {
   const [dx, dy] = [b.x - a.x, b.y - a.y];
   const share = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
   return Math.hypot(a.x + dx * share - x, a.y + dy * share - y);

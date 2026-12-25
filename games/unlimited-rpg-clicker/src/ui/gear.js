@@ -1,4 +1,5 @@
 import { BASES } from '../content/gear/bases.js';
+import { WEAPONS } from '../content/weapons/index.js';
 import { BAG_SIZE, SLOTS } from '../core/inventory.js';
 import { itemBonuses } from '../core/items.js';
 import { itemName, t } from '../i18n/index.js';
@@ -12,7 +13,7 @@ const describe = (id, value) => `${formatBonus(value)} ${t.gear.affixes[id].labe
 const line = (texts, className = '') => h('p', { className }, ...texts.flatMap((text) => [h('span', {}, text), ' ']));
 
 const effects = (item) => [
-  ...(item.power ? [line([t.gear.powers[item.power].text], 'power')] : []),
+  ...(item.power ? [line([t.weapons[item.power].text(WEAPONS[item.power].at(1))], 'power')] : []),
   line(itemBonuses(item).map(({ id, value }) => describe(id, value))),
 ];
 
@@ -21,8 +22,9 @@ const effects = (item) => [
  * Two steps: pick an item of the bag, then each slot shows what the swap would change, with its button.
  */
 export class GearPanel {
-  constructor(root, { getGame, getTheme }) {
+  constructor(root, { getGame, getTheme, onSwap }) {
     this.getGame = getGame;
+    this.onSwap = onSwap;
     this.getTheme = getTheme;
     this.button = root.querySelector('#gear-button');
     this.worn = root.querySelector('#gear-worn');
@@ -76,6 +78,7 @@ export class GearPanel {
 
   swap(worn) {
     this.inventory.equip(this.selected, worn);
+    this.onSwap(); // the special weapons may have changed
     this.justWorn = this.selected;
     this.selected = null;
     this.render();
@@ -93,6 +96,7 @@ export class GearPanel {
     this.worn.replaceChildren(...Array.from({ length: SLOTS }, (_, i) => this.cell('i', equipped[i])));
     const fresh = bag.filter((item) => this.unseen.has(item)).length;
     setText(this.badge, fresh ? t.gear.fresh(fresh) : t.gear.title);
+    this.button.ariaLabel = fresh ? `${t.gear.title}, ${t.gear.fresh(fresh)}` : t.gear.title; // phones hide the text
     this.badge.classList.toggle('fresh', fresh > 0);
   }
 
