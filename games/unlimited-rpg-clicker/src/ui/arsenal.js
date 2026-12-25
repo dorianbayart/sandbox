@@ -4,7 +4,6 @@ import { spriteCanvas } from '../view/sprites.js';
 import { h, setText, wireDialog } from './dom.js';
 
 const OPENS_AFTER = 0.8; // seconds, to see the boss explode
-const RESUMES_AFTER = 15; // seconds, for a game left alone
 const GUARD_MS = 600; // the boss was being tapped: the first taps must not choose
 
 /** The special weapons: the choice after a boss, and the ones that are owned. */
@@ -35,7 +34,6 @@ export class ArsenalPanel {
   forget() {
     this.opensIn = 0;
     this.seen = 0; // choices the player has already closed without an answer
-    this.isAlone = false; // nobody answered the last one: do not stop the game again
   }
 
   reset() {
@@ -47,35 +45,22 @@ export class ArsenalPanel {
   /** Opens soon if there is something new to choose. */
   announce() {
     this.refreshButton();
-    if (this.getGame().weaponsDue > this.seen && !this.isAlone) this.opensIn ||= OPENS_AFTER;
+    if (this.getGame().weaponsDue > this.seen) this.opensIn ||= OPENS_AFTER;
   }
 
-  /** Called on every frame, even while the dialog stops the game. */
+  /** Called on every frame of the game. */
   update(dt) {
-    if (this.isOpen) this.countDown(dt);
-    else if (this.opensIn > 0 && (this.opensIn -= dt) <= 0) this.open();
+    if (this.opensIn > 0 && (this.opensIn -= dt) <= 0) this.open();
   }
 
   open() {
     this.opensIn = 0;
-    this.isAlone = false;
-    this.resumesIn = this.getGame().mode.control === 'auto' ? RESUMES_AFTER : Infinity; // driving, one is never away
     this.render();
     this.dialog.showModal();
   }
 
-  countDown(dt) {
-    if (!this.getGame().weaponsDue || this.resumesIn === Infinity) return;
-    this.resumesIn -= dt;
-    this.writeNote();
-    if (this.resumesIn > 0) return;
-    this.isAlone = true;
-    this.dialog.close();
-  }
-
   take(id) {
     if (!this.getGame().takeWeapon(id)) return;
-    this.resumesIn = Infinity; // someone is there
     this.refreshButton();
     if (this.getGame().weaponsDue) this.render();
     else this.dialog.close();
@@ -104,12 +89,10 @@ export class ArsenalPanel {
 
   writeNote() {
     const { weaponsDue, arsenal } = this.getGame();
-    const lines = [];
-    if (!weaponsDue && !arsenal.active.length) lines.push(t.arsenal.none);
-    if (weaponsDue > 1) lines.push(t.arsenal.more(weaponsDue - 1));
-    if (weaponsDue && this.resumesIn < Infinity) lines.push(t.arsenal.resume(Math.ceil(this.resumesIn)));
-    setText(this.note, lines.join(' '));
-    this.note.hidden = !lines.length;
+    const isEmpty = !weaponsDue && !arsenal.active.length;
+    const text = isEmpty ? t.arsenal.none : weaponsDue > 1 ? t.arsenal.more(weaponsDue - 1) : '';
+    setText(this.note, text);
+    this.note.hidden = !text;
   }
 
   choice(id) {
