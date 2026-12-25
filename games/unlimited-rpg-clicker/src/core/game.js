@@ -1,5 +1,4 @@
-import { RARITIES } from '../content/gear/rarities.js';
-import { MAPS } from '../content/maps.js';
+import { mapAt } from '../content/maps.js';
 import { MODES } from '../content/modes/index.js';
 import { UPGRADES } from '../content/upgrades.js';
 import { BALANCE } from './balance.js';
@@ -26,6 +25,8 @@ const NEW_PROGRESS = {
   levels: {},
   gear: {}, // see Inventory
 };
+
+const coreBoost = (cores) => 1 + cores * BALANCE.restart.damagePerCore;
 
 /**
  * Rules and state of a run. Knows nothing about the DOM or PixiJS:
@@ -62,10 +63,6 @@ export class Game {
     return this.progress.stage % BALANCE.bossEvery === 0;
   }
 
-  get mapId() {
-    return this.mode.maps.findLast(({ from = 1 }) => this.progress.stage >= from).map;
-  }
-
   /** 0 to 1. A boss not there yet is a boss in full health. */
   get bossHealth() {
     const boss = this.enemies.find(({ type }) => type.boss);
@@ -81,13 +78,19 @@ export class Game {
     return this.progress.maxStage < fromStage ? 0 : cores(this.progress.maxStage);
   }
 
+  /** What a restart multiplies the damage by. */
+  get restartGain() {
+    const { cores } = this.progress;
+    return coreBoost(cores + this.coresOnRestart) / coreBoost(cores);
+  }
+
   level(id) {
     return this.progress.levels[id] ?? 0;
   }
 
   stat(id) {
     const { value, boostedByCores } = UPGRADES[id];
-    const boost = boostedByCores ? 1 + this.progress.cores * BALANCE.restart.damagePerCore : 1;
+    const boost = boostedByCores ? coreBoost(this.progress.cores) : 1;
     return value(this.level(id)) * boost * (1 + this.inventory.bonus(id)) * (this.factors[id] ?? 1);
   }
 
@@ -102,10 +105,6 @@ export class Game {
 
   canBuy(id) {
     return !this.isMaxed(id) && this.progress.gold >= this.cost(id);
-  }
-
-  scrapValue({ level, rarity }) {
-    return Math.ceil(BALANCE.enemyGold(level) * BALANCE.loot.scrapKills * RARITIES[rarity].worth);
   }
 
   // --- Player actions ---
@@ -124,13 +123,6 @@ export class Game {
     if (this.isOver || this.tank.tapCooldown > 0) return;
     this.tank.tapCooldown = this.mode.tapCooldown;
     this.mode.onTap(this, point, reach);
-  }
-
-  /** Sells an item of the bag. */
-  scrap(item) {
-    if (!this.inventory.remove(item)) return false;
-    this.progress.gold += this.scrapValue(item);
-    return true;
   }
 
   /** Back to stage 1 without gold, upgrades nor bag, for a permanent damage bonus. The gear worn is kept. */
@@ -247,10 +239,10 @@ export class Game {
   lose(reason) {
     const { stage, bestStage } = this.progress;
     if (this.mode.endsOnDefeat) {
-      const cores = this.coresOnRestart;
+      const gain = this.restartGain;
       this.startOver(); // at once, so that closing the page does not save the run
       this.isOver = true;
-      this.emit('gameOver', { reason, stage, bestStage, cores });
+      this.emit('gameOver', { reason, stage, bestStage, gain });
       return;
     }
     this.tank.hp = reason === 'tank' ? this.stat('armor') : this.tank.hp;
@@ -282,30 +274,30 @@ export class Game {
     if (!type.boss && this.rng() >= BALANCE.loot.perStage / this.mode.killsPerStage) return;
     const item = generateItem({ mode: this.mode, level: this.progress.stage, fromBoss: type.boss, rng: this.rng });
     const discarded = this.inventory.add(item);
-    if (discarded) this.progress.gold += this.scrapValue(discarded);
     if (discarded !== item) this.emit('loot', { x, y, item });
   }
 
   enterStage(stage) {
     const { progress } = this;
     const leavingBoss = this.isBossStage;
-    const oldMap = this.mapId;
+    const isRecord = stage > progress.bestStage;
     progress.stage = stage;
     progress.maxStage = Math.max(progress.maxStage, stage);
     progress.bestStage = Math.max(progress.bestStage, stage);
     progress.kills = 0;
-    const isNewMap = this.mapId !== oldMap;
+    const isNewMap = mapAt(stage) !== this.map;
     if (isNewMap) {
       this.buildWorld();
       constrain(this.world, this.tank);
     }
     // Between two normal stages the field stays, so that a chain is never cut.
     if (this.isBossStage || leavingBoss || isNewMap) this.clearField();
-    this.emit('stage', { stage, boss: this.isBossStage, newMap: isNewMap ? this.mapId : null });
+    this.emit('stage', { stage, boss: this.isBossStage, isRecord });
   }
 
   buildWorld() {
-    this.world = createWorld(MAPS[this.mapId], this.viewport);
+    this.map = mapAt(this.progress.stage);
+    this.world = createWorld(this.map, this.viewport);
   }
 
   clearField() {

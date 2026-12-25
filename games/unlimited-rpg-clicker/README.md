@@ -15,16 +15,18 @@ for one hour at most, both improved by gear).
 A destroyed tank or a boss that gets away is a defeat: it costs 10 stages, and in Survivor it ends the run (worn gear,
 cores and records stay). The tank repairs slowly, and nothing heals it before a boss.
 
-From stage 11 the fight moves to the ruins. Walls stop the shots of both sides, and everyone goes round them.
-New enemies come one at a time: clusters that split into three (stage 11), slow and tough brutes (13),
-and gunners that keep their distance (16, not in Chain Reaction).
+Novelties come one at a time. Walls from stage 11, other ones every ten stages: they stop the shots of both sides, and
+everyone goes round them. In between, new enemies: clusters that split into three (stage 16), slow and tough brutes (26),
+and gunners that keep their distance (36, not in Chain Reaction).
+
+A restart multiplies the damage for good, by more the further the run went: the button says by how much.
 
 In English and French: the menu has the setting, and the language of the browser is the default.
 
 ## Gear
 
 Enemies drop items, bosses always do. Three slots for any item, whatever its family, so something always stays out.
-The bag holds six more and scraps the worst one for gold when it overflows. A restart keeps what is worn, not the bag.
+The bag holds six more and throws away the worst one when it overflows. A restart keeps what is worn, not the bag.
 
 Epic items start at stage 10, legendary ones at stage 20. Items are generated without end: family x level (the stage) x rarity x random affixes. Cannon, tap, armor, gold,
 critical and boss bonuses grow with the level forever; fire rate, range, blast radius and critical chance approach a
@@ -60,7 +62,7 @@ src/
 | An enemy | `content/enemies.js`, then the `enemies` table of a mode: `{ type, weight, from: <stage> }` |
 | A way to move, attack or die | `content/behaviors.js`: `behavior` runs each step, `onDeath` once. `route()` finds the way, `hasLineOfFire()` tells whether a wall is in between |
 | A projectile | `content/projectiles.js`: `onHit(game, shot, target)` decides of the effect, `game.enemiesWithin()` helps for an area, `hostile` for the enemies' ones |
-| A map | `content/maps.js`, then the `maps` table of a mode: `{ map, from: <stage> }`. `walls` are placed by share of the field, `size` larger than the screen makes the camera scroll. `npm test` checks that every enemy finds its way |
+| A map | `content/maps.js`: they follow one another every ten stages. `walls` are placed by share of the field, `size` larger than the screen makes the camera scroll. `npm test` checks that every enemy finds its way |
 | A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward`. Its demo for the menu is a script in `demo/bot.js` |
 | A family of items, an affix, a legendary power | `content/gear/`: items drop with it at once, saves included |
 | A text, a language | `i18n/`: one file per language, all with the same keys. Everything above needs its name there, and `npm test` says what is missing |

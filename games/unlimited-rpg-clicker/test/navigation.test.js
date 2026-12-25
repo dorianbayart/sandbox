@@ -10,6 +10,7 @@ import { createEnemy } from '../src/core/systems/spawning.js';
 import { constrain, createWorld } from '../src/core/world.js';
 
 const SCREENS = {
+  'small phone': { width: 457, height: 480 },
   'phone, portrait': { width: 514, height: 543 },
   'phone, landscape': { width: 571, height: 385 },
   laptop: { width: 803, height: 560 },
@@ -19,9 +20,17 @@ const SCREENS = {
 const wall = { x: 200, y: 100, width: 28, height: 200 };
 const world = { width: 400, height: 400, obstacles: [wall] };
 
+const walk = (field, body, target, steps = 1000) => {
+  for (let i = 0; i < steps; i++) {
+    moveTowards(body, route(field, body, target).next, 2);
+    constrain(field, body);
+  }
+  return distance(body, target);
+};
+
 test('nothing in between: straight to the target', () => {
-  const target = { x: 100, y: 300 };
-  assert.deepEqual(route(world, { x: 100, y: 100, radius: 14 }, target), { next: target, length: 200 });
+  const { next, length } = route(world, { x: 100, y: 100, radius: 14 }, { x: 100, y: 300 });
+  assert.deepEqual([next.x, next.y, length], [100, 300, 200]);
 });
 
 test('goes round a wall by its closest end', () => {
@@ -30,10 +39,16 @@ test('goes round a wall by its closest end', () => {
   assert.ok(length > 150 && length < 260, `${length}`);
 });
 
-test('no way: straight ahead rather than nowhere', () => {
+test('no way: as close as possible', () => {
   const closed = { ...world, obstacles: [{ x: 200, y: 0, width: 28, height: 400 }] };
-  const target = { x: 300, y: 150 };
-  assert.deepEqual(route(closed, { x: 100, y: 150, radius: 14 }, target), { next: target, length: Infinity });
+  const [body, target] = [{ x: 100, y: 150, radius: 14 }, { x: 300, y: 150 }];
+  assert.equal(route(closed, body, target).length, Infinity);
+  assert.ok(walk(closed, body, target) < 115);
+});
+
+test('a target in a gap too narrow is approached by the closest end', () => {
+  const narrow = { width: 514, height: 543, obstacles: [{ x: 305, y: 388, width: 140, height: 28 }] };
+  for (const y of [100, 500]) assert.ok(walk(narrow, { x: 200, y, radius: 38 }, { x: 485, y: 402 }) < 38 + 14, `from y = ${y}`);
 });
 
 test('a wall stops the shots, not its surroundings', () => {
@@ -42,8 +57,8 @@ test('a wall stops the shots, not its surroundings', () => {
 });
 
 for (const [screen, viewport] of Object.entries(SCREENS)) {
-  for (const [id, map] of Object.entries(MAPS).filter(([, { walls }]) => walls.length)) {
-    test(`${id}, ${screen}: every enemy reaches the tank from everywhere`, () => {
+  for (const [id, map] of MAPS.entries()) {
+    test(`map ${id}, ${screen}: every enemy reaches the tank from everywhere`, () => {
       const field = createWorld(map, viewport);
       const rng = seededRng(7);
       const place = (radius) => {

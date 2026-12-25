@@ -2,7 +2,7 @@ import { UPGRADES } from '../content/upgrades.js';
 import { BALANCE } from '../core/balance.js';
 import { t } from '../i18n/index.js';
 import { h, setText, wireDialog } from './dom.js';
-import { formatDuration, formatNumber, STAT_FORMATS } from './format.js';
+import { formatDuration, formatFactor, formatNumber, STAT_FORMATS } from './format.js';
 import { StageBar } from './stageBar.js';
 
 const TOAST_MS = 3500;
@@ -105,9 +105,9 @@ export class Hud {
   }
 
   /** Stays until the player starts again. The shop and the gear can still be used. */
-  showGameOver({ reason, stage, bestStage, cores }) {
-    const { gameOver, at, record, best, cores: earned, gearKept } = t.defeat;
-    const text = [stage >= bestStage ? record : best(bestStage), cores && earned(cores), gearKept].filter(Boolean).join(' ');
+  showGameOver({ reason, stage, bestStage, gain }) {
+    const { gameOver, at, record, best, stronger, gearKept } = t.defeat;
+    const text = [stage >= bestStage ? record : best(bestStage), gain > 1 && stronger(formatFactor(gain)), gearKept].filter(Boolean).join(' ');
     this.openDefeat({ title: gameOver, stages: at(reason, stage), text });
     this.newRun.hidden = false;
   }
@@ -138,10 +138,9 @@ export class Hud {
       button.classList.toggle('affordable', game.canBuy(id));
     }
 
-    const cores = game.coresOnRestart;
-    this.restart.disabled = !cores;
-    setText(this.restart, cores ? t.restart.button(cores) : t.restart.locked(BALANCE.restart.fromStage));
-    const percent = Math.round(cores * BALANCE.restart.damagePerCore * 100);
-    setText(this.dialogText, t.restart.text(t.percent(percent)));
+    const gain = formatFactor(game.restartGain);
+    this.restart.disabled = !game.coresOnRestart;
+    setText(this.restart, game.coresOnRestart ? t.restart.button(gain) : t.restart.locked(BALANCE.restart.fromStage));
+    setText(this.dialogText, t.restart.text(gain));
   }
 }

@@ -94,15 +94,6 @@ test('a restart keeps what is worn, not the bag', () => {
   assert.equal(game.inventory.bag.length, 0);
 });
 
-test('scrap pays, once', () => {
-  const game = create('boss-rush');
-  const item = barrel(5);
-  game.inventory.bag.push(item);
-  assert.equal(game.scrap(item), true);
-  assert.equal(game.scrap(item), false);
-  assert.equal(game.progress.gold, game.scrapValue(item));
-});
-
 test('powers: twin, piercing and conductor', () => {
   const legendary = (power) => ({ ...barrel(1), rarity: 'legendary', power });
 
@@ -110,6 +101,13 @@ test('powers: twin, piercing and conductor', () => {
   addMine(twin, twin.tank.x + 60, twin.tank.y);
   twin.step(0.001);
   assert.equal(twin.projectiles.length, 2);
+
+  const far = create('boss-rush', [legendary('twin')], { levels: { range: 15 } });
+  const target = addMine(far, far.tank.x + far.stat('range'), far.tank.y);
+  far.step(0.001);
+  far.tank.reload = 10;
+  for (let i = 0; i < 60; i++) far.step(1 / 60);
+  assert.ok(Math.abs(target.maxHp - target.hp - 2 * far.stat('damage')) < 1e-9, 'both shells hit at full range');
 
   const piercing = create('boss-rush', [legendary('piercing')]);
   const row = [50, 85, 120, 155].map((dx) => addMine(piercing, piercing.tank.x + dx, piercing.tank.y));

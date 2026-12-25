@@ -9,6 +9,8 @@ export const BALANCE = {
   stagesLostOnDefeat: 10,
   respiteAfterDefeat: 2.5, // seconds without enemies, to read what happened
 
+  debut: { stages: 5, share: 0.5 }, // a new kind of enemy is less common at first
+
   bossEvery: 5,
   bossTime: 30,
 
@@ -17,12 +19,15 @@ export const BALANCE = {
 
   loot: {
     perStage: 0.5, // average number of items on a normal stage, a boss always drops one
-    scrapKills: 3, // scrap is worth the gold of that many enemies, times the rarity
   },
 
+  /**
+   * The health of the enemies is multiplied at each stage: so are the cores, or a restart soon changes nothing.
+   * Closer to 1.2, each restart brings as many stages as the one before, for ever.
+   */
   restart: {
     fromStage: 20,
-    cores: (maxStage) => Math.floor((maxStage / 10) ** 1.5),
+    cores: (maxStage) => Math.floor(4 * 1.18 ** (maxStage - 20)),
     damagePerCore: 0.25,
   },
 

@@ -4,7 +4,7 @@ import { itemBonuses } from '../core/items.js';
 import { itemName, t } from '../i18n/index.js';
 import { spriteCanvas } from '../view/sprites.js';
 import { h, setText, wireDialog } from './dom.js';
-import { formatBonus, formatNumber } from './format.js';
+import { formatBonus } from './format.js';
 
 const describe = (id, value) => `${formatBonus(value)} ${t.gear.affixes[id].label}`;
 
@@ -81,8 +81,8 @@ export class GearPanel {
     this.render();
   }
 
-  scrap() {
-    this.getGame().scrap(this.selected);
+  discard() {
+    this.inventory.remove(this.selected);
     this.select(null);
   }
 
@@ -168,8 +168,8 @@ export class GearPanel {
   }
 
   selectedCard(item) {
-    const scrap = h('button', { type: 'button' }, `${t.gear.scrap} `, h('small', {}, t.gear.scrapGold(formatNumber(this.getGame().scrapValue(item)))));
-    scrap.onclick = () => this.scrap();
-    return [h('div', {}, h('h4', {}, itemName(item)), this.rarity(item), ...effects(item)), scrap];
+    const discard = h('button', { type: 'button' }, t.gear.discard);
+    discard.onclick = () => this.discard();
+    return [h('div', {}, h('h4', {}, itemName(item)), this.rarity(item), ...effects(item)), discard];
   }
 }

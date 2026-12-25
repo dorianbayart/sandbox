@@ -1,5 +1,5 @@
-import { distance } from './math.js';
-import { constrain, isClear, turningPoints } from './world.js';
+import { distance, nearest } from './math.js';
+import { constrain, isClear, obstacleAt, turningPoints } from './world.js';
 
 const MARGIN = 2;
 const REACHED = 0.01;
@@ -41,30 +41,38 @@ const lengthsTo = (world, graph, goal) => {
 /** The closest place where a body of this size fits: a big one cannot stand where a small one hugs a wall. */
 const standingPlace = (world, { x, y }, radius) => {
   const body = { x, y, radius };
-  for (let i = 0; i < SETTLING; i++) constrain(world, body);
+  constrain(world, body);
+  for (let i = 0; i < SETTLING && obstacleAt(world, body, radius); i++) constrain(world, body);
   return body;
 };
 
+/** For a target in a gap too narrow for the body: the closest turning point it can get to. */
+const closestApproach = ({ points, lengths }, visible, target) =>
+  nearest(points.filter((_, to) => visible.some((from) => lengths[from][to] < Infinity)), target);
+
 /**
  * The shortest way of a round body to a target: { next, length }, `next` being the point to go to now.
- * Without anything in between it is the target itself, and so it is when there is no way.
+ * Without a way to it, the length is infinite and `next` leads as close as possible.
  */
 export const route = (world, body, target) => {
-  const { radius } = body;
-  if (isClear(world, body, target, radius)) return { next: target, length: distance(body, target) };
+  if (!world.obstacles.length) return { next: target, length: distance(body, target) };
 
+  const { radius } = body;
   const goal = standingPlace(world, target, radius);
   if (isClear(world, body, goal, radius)) return { next: goal, length: distance(body, goal) };
 
+  const start = standingPlace(world, body, radius);
   const graph = graphOf(world, radius);
+  const { points } = graph;
   const toGoal = lengthsTo(world, graph, goal);
-  let best = { next: target, length: Infinity };
-  graph.points.forEach((point, i) => {
-    const start = distance(body, point);
-    const length = start + toGoal[i];
-    if (length < best.length && start > REACHED && isClear(world, body, point, radius)) best = { next: point, length };
-  });
-  return best;
+  const lengthBy = (i) => distance(start, points[i]) + toGoal[i];
+  const visible = [...points.keys()].filter((i) => distance(start, points[i]) > REACHED && isClear(world, start, points[i], radius));
+  const best = visible.reduce((a, b) => (lengthBy(b) < lengthBy(a) ? b : a), visible[0]);
+  if (visible.length && lengthBy(best) < Infinity) return { next: points[best], length: lengthBy(best) };
+
+  const approach = closestApproach(graph, visible, target);
+  const isThere = !approach || distance(start, target) <= distance(approach, target) + REACHED;
+  return { next: isThere ? target : route(world, body, approach).next, length: Infinity };
 };
 
 /** Can `from` hit `to` with this type of projectile, without a wall in the way? */

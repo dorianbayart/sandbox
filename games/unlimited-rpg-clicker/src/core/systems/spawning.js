@@ -35,8 +35,15 @@ export const createEnemy = (game, typeId, position) => {
   };
 };
 
-const pickType = ({ mode, progress, rng, isBossStage }) =>
-  isBossStage ? mode.boss : pickWeighted(mode.enemies.filter(({ from = 1 }) => progress.stage >= from), rng).type;
+const isDebut = ({ from = 1 }, stage) => from > 1 && stage < from + BALANCE.debut.stages;
+
+const pickType = ({ mode, progress: { stage }, rng, isBossStage }) => {
+  if (isBossStage) return mode.boss;
+  const candidates = mode.enemies
+    .filter(({ from = 1 }) => stage >= from)
+    .map((entry) => (isDebut(entry, stage) ? { ...entry, weight: entry.weight * BALANCE.debut.share } : entry));
+  return pickWeighted(candidates, rng).type;
+};
 
 export const updateSpawning = (game, dt) => {
   game.spawnDelay -= dt;

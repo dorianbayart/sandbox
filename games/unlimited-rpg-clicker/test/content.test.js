@@ -1,31 +1,40 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ENEMIES } from '../src/content/enemies.js';
-import { MAPS } from '../src/content/maps.js';
+import { mapAt } from '../src/content/maps.js';
 import { MODES } from '../src/content/modes/index.js';
 import { PROJECTILES } from '../src/content/projectiles.js';
 import { UPGRADES } from '../src/content/upgrades.js';
 import { AFFIXES } from '../src/content/gear/affixes.js';
 import { BASES } from '../src/content/gear/bases.js';
 import { SCRIPTS } from '../src/demo/bot.js';
+import { newsOf } from '../src/ui/news.js';
 import { SPRITES } from '../src/view/sprites.js';
 
 test('modes only refer to content that exists', () => {
   for (const [id, mode] of Object.entries(MODES)) {
-    for (const { map } of mode.maps) assert.ok(MAPS[map], `${id}: ${map}`);
     assert.ok(PROJECTILES[mode.projectile], `${id}: projectile`);
     assert.ok(SCRIPTS[id], `${id}: a script for the demo of the menu`);
     assert.ok(['auto', 'manual'].includes(mode.control), `${id}: control`);
     for (const upgrade of mode.shop) assert.ok(UPGRADES[upgrade], `${id}: ${upgrade}`);
     for (const enemy of [mode.boss, ...mode.enemies.map(({ type }) => type)]) assert.ok(ENEMIES[enemy], `${id}: ${enemy}`);
-    for (const list of [mode.maps, mode.enemies]) assert.ok(list.some(({ from = 1 }) => from === 1), `${id}: something for stage 1`);
+    assert.ok(mode.enemies.some(({ from = 1 }) => from === 1), `${id}: an enemy for stage 1`);
   }
 });
 
-test('the first ten stages have one kind of enemy and no obstacle', () => {
-  for (const [id, { maps, enemies }] of Object.entries(MODES)) {
-    assert.equal(enemies.filter(({ from = 1 }) => from <= 10).length, 1, id);
-    for (const { map, from = 1 } of maps) assert.ok(from > 10 || !MAPS[map].walls.length, `${id}: ${map}`);
+test('novelties come one at a time, after the first ten stages', () => {
+  assert.equal(mapAt(10).walls.length, 0);
+  for (const [id, mode] of Object.entries(MODES)) {
+    const news = [];
+    for (let stage = 2; stage <= 100; stage++) {
+      const newcomers = mode.enemies.filter(({ from }) => from === stage).length;
+      const isNewMap = mapAt(stage) !== mapAt(stage - 1);
+      assert.ok(newcomers + isNewMap <= 1, `${id}, stage ${stage}`);
+      if (newcomers || isNewMap) news.push(stage);
+      assert.equal(Boolean(newsOf(mode, stage)), Boolean(newcomers || isNewMap), `${id}, stage ${stage}: a text`);
+    }
+    assert.equal(news[0], 11, id);
+    news.slice(1).forEach((stage, i) => assert.ok(stage - news[i] >= 5, `${id}: ${news[i]} then ${stage}`));
   }
 });
 
