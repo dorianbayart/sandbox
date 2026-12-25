@@ -30,8 +30,8 @@ higher rank. A restart takes them away, and so does the end of a run in Survivor
 A defeat elsewhere takes nothing, but a boss beaten twice gives one choice only.
 
 38 of them: more barrels, shells that pierce, bounce, freeze or burn, drones, saws, missiles, black holes, taps that
-spread... Each mode only offers the ones that are of some use there. In the modes that play on their own, the game goes on
-after 15 seconds without an answer, and the choice waits on a button.
+spread... Each mode only offers the ones that are of some use there. The game waits for the choice; closing the dialog
+leaves it for later, on a button.
 
 ## Gear
 
