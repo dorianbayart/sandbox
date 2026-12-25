@@ -29,4 +29,13 @@ export const PROJECTILES = {
     steer: homing(1.1),
     onHit: (game, shot) => game.damageTank(shot.damage),
   },
+  gunnerShot: {
+    sprite: 'gunnerShot',
+    pixel: 2,
+    speed: 110,
+    radius: 5,
+    life: 4,
+    hostile: true,
+    onHit: (game, shot) => game.damageTank(shot.damage),
+  },
 };

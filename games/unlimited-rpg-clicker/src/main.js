@@ -37,7 +37,7 @@ const hud = new Hud(document.body, {
 });
 
 const MESSAGES = {
-  stage: ({ boss }) => boss && t.hud.bossArrives,
+  stage: ({ boss, newMap }) => (boss ? t.hud.bossArrives : t.maps[newMap]),
   loot: ({ item }) => item.power && t.hud.legendary(itemName(item), t.gear.powers[item.power].text),
 };
 

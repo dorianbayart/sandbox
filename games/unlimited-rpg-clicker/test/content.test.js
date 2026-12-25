@@ -12,13 +12,20 @@ import { SPRITES } from '../src/view/sprites.js';
 
 test('modes only refer to content that exists', () => {
   for (const [id, mode] of Object.entries(MODES)) {
-    assert.ok(MAPS[mode.map], `${id}: map`);
+    for (const { map } of mode.maps) assert.ok(MAPS[map], `${id}: ${map}`);
     assert.ok(PROJECTILES[mode.projectile], `${id}: projectile`);
     assert.ok(SCRIPTS[id], `${id}: a script for the demo of the menu`);
     assert.ok(['auto', 'manual'].includes(mode.control), `${id}: control`);
     for (const upgrade of mode.shop) assert.ok(UPGRADES[upgrade], `${id}: ${upgrade}`);
     for (const enemy of [mode.boss, ...mode.enemies.map(({ type }) => type)]) assert.ok(ENEMIES[enemy], `${id}: ${enemy}`);
-    assert.ok(mode.enemies.some(({ from = 1 }) => from === 1), `${id}: an enemy for stage 1`);
+    for (const list of [mode.maps, mode.enemies]) assert.ok(list.some(({ from = 1 }) => from === 1), `${id}: something for stage 1`);
+  }
+});
+
+test('the first ten stages have one kind of enemy and no obstacle', () => {
+  for (const [id, { maps, enemies }] of Object.entries(MODES)) {
+    assert.equal(enemies.filter(({ from = 1 }) => from <= 10).length, 1, id);
+    for (const { map, from = 1 } of maps) assert.ok(from > 10 || !MAPS[map].walls.length, `${id}: ${map}`);
   }
 });
 

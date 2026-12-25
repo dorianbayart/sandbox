@@ -1,4 +1,4 @@
-const NAMES = ['line', 'tank', 'tankAccent', 'mine', 'mineAccent', 'boss', 'bossAccent', 'obstacle', 'text', 'crit', 'blast', 'life', 'track', 'field', 'tuft', 'tread', 'item', 'common', 'rare', 'epic', 'legendary'];
+const NAMES = ['line', 'tank', 'tankAccent', 'mine', 'mineAccent', 'cluster', 'brute', 'gunner', 'boss', 'bossAccent', 'obstacle', 'joint', 'text', 'crit', 'blast', 'life', 'track', 'field', 'tuft', 'tread', 'item', 'common', 'rare', 'epic', 'legendary'];
 
 const cssName = (name) => `--game-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 

@@ -5,15 +5,19 @@ Tap the mines, upgrade your tank, beat the bosses. No build step: PixiJS and ES 
 
 | Mode | What a tap does |
 |---|---|
-| **Boss Rush** | Hurts the enemy under it, 10% critical hits. Destroys the shots of the bosses, which fire back |
+| **Boss Rush** | Hurts the enemy under it, 10% critical hits. Destroys the shots of the bosses and gunners, which fire back |
 | **Chain Reaction** | Same, but dead mines blow up their neighbours: long chains pay more |
-| **Survivor** | Shock wave around the tank, which you drive |
+| **Survivor** | Shock wave around the tank, which you drive. It also destroys the shots |
 
 All modes: a timed boss every 5 stages, a restart bonus from stage 20, saves, offline earnings (10% of the income
 for one hour at most, both improved by gear).
 
 A destroyed tank or a boss that gets away is a defeat: it costs 10 stages, and in Survivor it ends the run (worn gear,
 cores and records stay). The tank repairs slowly, and nothing heals it before a boss.
+
+From stage 11 the fight moves to the ruins. Walls stop the shots of both sides, and everyone goes round them.
+New enemies come one at a time: clusters that split into three (stage 11), slow and tough brutes (13),
+and gunners that keep their distance (16, not in Chain Reaction).
 
 In English and French: the menu has the setting, and the language of the browser is the default.
 
@@ -37,7 +41,7 @@ maximum. Legendary items also have a power that changes how the game plays (Twin
 
 ```
 src/
-  core/      rules and state, without DOM nor PixiJS (systems/: spawning, tank, projectiles, enemies)
+  core/      rules and state, without DOM nor PixiJS (systems/: spawning, tank, projectiles, enemies). The ways around the walls are in navigation.js
   content/   what the game is made of: modes, enemies, behaviors, projectiles, maps, upgrades
   view/      PixiJS: reads the state, never changes it. Sprites are text in sprites.js, the ground is in terrain.js
   ui/        HTML: menu, HUD
@@ -54,16 +58,15 @@ src/
 | To add | Edit |
 |---|---|
 | An enemy | `content/enemies.js`, then the `enemies` table of a mode: `{ type, weight, from: <stage> }` |
-| A way to move or attack | `content/behaviors.js` |
+| A way to move, attack or die | `content/behaviors.js`: `behavior` runs each step, `onDeath` once. `route()` finds the way, `hasLineOfFire()` tells whether a wall is in between |
 | A projectile | `content/projectiles.js`: `onHit(game, shot, target)` decides of the effect, `game.enemiesWithin()` helps for an area, `hostile` for the enemies' ones |
-| A map | `content/maps.js`: `size` larger than the screen makes the camera scroll, `obstacles` stop bodies and shells |
+| A map | `content/maps.js`, then the `maps` table of a mode: `{ map, from: <stage> }`. `walls` are placed by share of the field, `size` larger than the screen makes the camera scroll. `npm test` checks that every enemy finds its way |
 | A mode | `content/modes/`: data plus `onTap`, and optionally `onKill` and `reward`. Its demo for the menu is a script in `demo/bot.js` |
 | A family of items, an affix, a legendary power | `content/gear/`: items drop with it at once, saves included |
 | A text, a language | `i18n/`: one file per language, all with the same keys. Everything above needs its name there, and `npm test` says what is missing |
 | A sprite | `view/sprites.js`, colours in `style.css` (`--game-*`) |
 
-Not there yet: with obstacles, enemies and the automatic tank go straight and slide along the walls. They need a
-pathfinding, and the tank a line of sight before it aims. A mode has one map and one projectile.
+Not there yet: explosions and taps go through the walls, and a mode has one projectile.
 
 ## Tools
 

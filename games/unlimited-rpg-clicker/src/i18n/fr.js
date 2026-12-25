@@ -81,7 +81,7 @@ export const fr = {
     'boss-rush': {
       label: 'Boss Rush',
       tagline: 'Les boss ripostent',
-      rule: `Tape sur les ennemis et sur les tirs des boss. Un boss débarque tous les 5${NBSP}niveaux${NBSP}: tu as 30${NBSP}secondes pour l’abattre.`,
+      rule: `Tape sur les ennemis et sur leurs tirs. Un boss débarque tous les 5${NBSP}niveaux${NBSP}: tu as 30${NBSP}secondes pour l’abattre.`,
     },
     'chain-reaction': {
       label: 'Chain Reaction',
@@ -93,6 +93,11 @@ export const fr = {
       tagline: 'Esquive et survis',
       rule: 'Pilote ton tank, ils sont tous à tes trousses. Tape n’importe où pour les repousser. Une seule défaite et c’est fini.',
     },
+  },
+
+  /** Said on arrival. */
+  maps: {
+    ruins: `Des ruines${NBSP}! Les murs arrêtent les tirs, et de nouveaux ennemis rôdent.`,
   },
 
   upgrades: {

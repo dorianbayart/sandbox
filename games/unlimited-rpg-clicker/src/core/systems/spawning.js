@@ -43,5 +43,5 @@ export const updateSpawning = (game, dt) => {
   const crowd = game.isBossStage ? 1 : game.mode.crowd;
   if (game.spawnDelay > 0 || game.enemies.length >= crowd) return;
   game.spawnDelay = BALANCE.spawnInterval;
-  game.enemies.push(createEnemy(game, pickType(game)));
+  game.spawn(pickType(game));
 };

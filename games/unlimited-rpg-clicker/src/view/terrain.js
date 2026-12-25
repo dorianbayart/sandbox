@@ -53,3 +53,20 @@ export const grassRects = ({ width, height }) => {
   }
   return rects;
 };
+
+const BRICK = { width: 16, height: 8, joint: 2 };
+const OUTLINE = 2;
+
+/** An obstacle as rectangles of brickwork, from the back to the front: [{ color, x, y, width, height }]. */
+export const wallRects = ({ x, y, width, height }) => {
+  const inner = { x: x + OUTLINE, y: y + OUTLINE, width: width - 2 * OUTLINE, height: height - 2 * OUTLINE };
+  const joints = [];
+  for (let row = 0; row * BRICK.height < inner.height; row++) {
+    const top = inner.y + row * BRICK.height;
+    joints.push({ x: inner.x, y: top + BRICK.height - BRICK.joint, width: inner.width, height: BRICK.joint });
+    for (let left = BRICK.width / (1 + (row % 2)); left < inner.width; left += BRICK.width) {
+      joints.push({ x: inner.x + left - BRICK.joint, y: top, width: BRICK.joint, height: BRICK.height });
+    }
+  }
+  return [{ color: 'line', x, y, width, height }, { color: 'obstacle', ...inner }, ...joints.map((joint) => ({ color: 'joint', ...joint }))];
+};

@@ -1,14 +1,15 @@
 import { Container, Graphics, GraphicsContext } from '../../pixi.min.mjs';
-import { grassRects, markAlpha, Marks, TREAD_RECTS } from './terrain.js';
+import { grassRects, markAlpha, Marks, TREAD_RECTS, wallRects } from './terrain.js';
 
 const CRATER_RADIUS = 40; // of the shared drawing, scaled for each crater
 
-/** Grass, obstacles, and the marks of the fight. The colour of the field is the background of #arena. */
+/** Grass, the marks of the fight, and the walls over them. The colour of the field is the background of #arena. */
 export class Ground extends Container {
   constructor() {
     super();
-    this.scenery = this.addChild(new Graphics());
+    this.grass = this.addChild(new Graphics());
     this.layer = this.addChild(new Container());
+    this.walls = this.addChild(new Graphics());
     this.marks = new Marks();
     this.drawn = new Map(); // mark -> its Graphics
   }
@@ -34,10 +35,11 @@ export class Ground extends Container {
 
   drawScenery(world) {
     this.world = world;
-    this.scenery.clear();
-    for (const { x, y, width, height } of grassRects(world)) this.scenery.rect(x, y, width, height);
-    this.scenery.fill(this.theme.tuft);
-    for (const { x, y, width, height } of world.obstacles) this.scenery.rect(x, y, width, height).fill(this.theme.obstacle);
+    this.grass.clear();
+    for (const { x, y, width, height } of grassRects(world)) this.grass.rect(x, y, width, height);
+    this.grass.fill(this.theme.tuft);
+    this.walls.clear();
+    for (const { color, x, y, width, height } of world.obstacles.flatMap(wallRects)) this.walls.rect(x, y, width, height).fill(this.theme[color]);
   }
 
   drawMarks() {
