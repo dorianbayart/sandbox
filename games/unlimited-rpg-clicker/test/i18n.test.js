@@ -24,6 +24,7 @@ test('everything in content/ has its texts', () => {
   const { gear, modes, upgrades } = LANGUAGES.en;
   const pairs = [[MODES, modes], [UPGRADES, upgrades], [BASES, gear.bases], [AFFIXES, gear.affixes], [POWERS, gear.powers], [RARITIES, gear.rarities]];
   for (const [content, texts] of pairs) assert.deepEqual(Object.keys(content).sort(), Object.keys(texts).sort());
+  for (const map of Object.values(MODES).flatMap(({ maps }) => maps.slice(1))) assert.equal(typeof LANGUAGES.en.maps[map.map], 'string');
   for (const [id, { format = 'compact' }] of Object.entries(UPGRADES)) assert.ok(STAT_FORMATS[format], id);
 });
 

@@ -25,7 +25,7 @@ for (const modeId of Object.keys(MODES).filter((id) => !MODES[id].endsOnDefeat))
     }
     assert.ok(game.progress.bestStage > 5, `stage ${game.progress.bestStage}`);
     assert.ok(Number.isFinite(game.progress.gold));
-    assert.ok(game.enemies.length <= game.mode.crowd);
+    assert.ok(game.enemies.length <= game.mode.crowd * 3, 'a cluster leaves three splinters');
   });
 }
 
@@ -215,4 +215,56 @@ test('projectiles stop on obstacles', () => {
   for (let i = 0; i < 60; i++) game.update(1 / 60);
   assert.equal(enemy.hp, enemy.maxHp);
   assert.equal(game.projectiles.length < 2, true);
+});
+
+test('a chain that ends the stage does not end the one of the boss with it', () => {
+  const stages = [];
+  const game = create('chain-reaction', { stage: 4, kills: 20 }, (name, { stage } = {}) => name === 'stage' && stages.push(stage));
+  game.rng = () => 0.99;
+  game.spawnDelay = 100;
+  game.tank.reload = 100;
+  for (let i = 0; i < 10; i++) addEnemy(game, 'mine', 100 + i, 100).hp = 1;
+  game.tap({ x: 100, y: 100 });
+  for (let i = 0; i < 60; i++) game.update(1 / 60);
+  assert.deepEqual(stages, [5]);
+  assert.ok(game.enemies.length === 1 && game.enemies[0].type.boss);
+});
+
+test('the map changes after the boss of stage 10, and back after a defeat or a restart', () => {
+  const maps = [];
+  const game = create('boss-rush', { stage: 10 }, (name, data) => name === 'stage' && maps.push(data.newMap));
+  assert.equal(game.world.obstacles.length, 0);
+  game.enterStage(11);
+  assert.ok(game.world.obstacles.length > 0);
+  game.enterStage(12);
+  game.lose('tank');
+  assert.equal(game.world.obstacles.length, 0);
+  assert.deepEqual(maps, ['ruins', null, 'field']);
+
+  const late = create('boss-rush', { stage: 25, maxStage: 25 });
+  assert.ok(late.world.obstacles.length > 0, 'a save opens on its map');
+  late.resize({ width: 500, height: 500 });
+  assert.ok(late.world.obstacles.every(({ x, y, width, height }) => x + width < 500 && y + height < 500));
+  late.restart();
+  assert.equal(late.world.obstacles.length, 0);
+});
+
+test('a cluster leaves three splinters', () => {
+  const game = create('survivor', { stage: 11 });
+  game.spawnDelay = 100;
+  const cluster = addEnemy(game, 'clusterHunter', 100, 100);
+  game.damage(cluster, cluster.maxHp);
+  assert.deepEqual(game.enemies.map(({ type }) => type.sprite), ['splinter', 'splinter', 'splinter']);
+});
+
+test('the wave of Survivor destroys the shots around the tank', () => {
+  const game = create('survivor', { stage: 16 });
+  game.spawnDelay = 100;
+  const gunner = addEnemy(game, 'gunner', game.tank.x + 150, game.tank.y);
+  gunner.reload = 0;
+  game.step(0.001);
+  assert.equal(game.shotsWithin(game.tank, 150).length, 1);
+  game.shotsWithin(game.tank, 150)[0].x -= 60;
+  game.tap(game.tank);
+  assert.equal(game.shotsWithin(game.tank, 150).length, 0);
 });

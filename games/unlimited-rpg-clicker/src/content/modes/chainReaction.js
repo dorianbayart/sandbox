@@ -12,10 +12,14 @@ const explode = (game, mine) => {
 };
 
 export const chainReaction = {
-  map: 'field',
+  maps: [{ map: 'field' }, { map: 'ruins', from: 11 }],
   control: 'auto',
   projectile: 'shell',
-  enemies: [{ type: 'mine', weight: 1 }],
+  enemies: [
+    { type: 'mine', weight: 1 },
+    { type: 'cluster', weight: 0.15, from: 11 },
+    { type: 'brute', weight: 0.12, from: 13 }, // its blast destroys any mine around
+  ],
   boss: 'bossMine',
   crowd: 20,
   killsPerStage: 24,

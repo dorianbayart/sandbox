@@ -4,6 +4,7 @@ import { patrol, SCRIPTS } from './bot.js';
 import { Effects } from './effects.js';
 import { Ground } from './ground.js';
 
+const FACTORS = { range: 0.85 }; // a card is small: the tank has to come closer than in the game
 const WARM_UP = { steps: 90, dt: 1 / 30 };
 
 /** A mode played by a bot that never loses, with the real rules of the game. Saves nothing. */
@@ -15,7 +16,7 @@ export class Demo {
     this.time = 0;
     this.tapIn = 1;
     const { from, levels } = this.script;
-    this.game = new Game({ modeId, viewport, progress: { stage: from, levels }, emit: (name, data) => this.handle(name, data) });
+    this.game = new Game({ modeId, viewport, factors: FACTORS, progress: { stage: from, levels }, emit: (name, data) => this.handle(name, data) });
     for (let i = 0; i < WARM_UP.steps; i++) this.update(WARM_UP.dt); // starts in the middle of the action
   }
 
@@ -54,9 +55,9 @@ export class Demo {
   }
 
   draw(surface) {
-    const { tank, enemies, projectiles } = this.game;
+    const { tank, enemies, projectiles, world } = this.game;
     surface.begin();
-    this.ground.draw(surface);
+    this.ground.draw(surface, world);
     surface.circle('tankAccent', { x: tank.x, y: tank.y, radius: this.game.stat('range'), line: 1.5, alpha: 0.35 });
     for (const enemy of enemies) this.drawEnemy(surface, enemy);
     for (const { type, x, y, angle } of projectiles) surface.sprite(type.sprite, { x, y, angle, pixel: type.pixel });
@@ -66,8 +67,8 @@ export class Demo {
   }
 
   drawEnemy(surface, enemy) {
-    const { type, x, y, radius, hp, maxHp, flash } = enemy;
-    surface.sprite(type.sprite, { x, y, pixel: pixelOf(enemy), flash: flash > 0 });
+    const { type, x, y, angle, radius, hp, maxHp, flash } = enemy;
+    surface.sprite(type.sprite, { x, y, angle, pixel: pixelOf(enemy), flash: flash > 0 });
     if (hp >= maxHp) return;
     const bar = { x: x - radius, y: y + radius + 8, width: radius * 2, height: 4 };
     surface.rect('track', bar);

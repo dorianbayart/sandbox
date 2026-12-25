@@ -70,7 +70,7 @@ export const en = {
     'boss-rush': {
       label: 'Boss Rush',
       tagline: 'Bosses shoot back',
-      rule: 'Tap the enemies, and the shots of the bosses. A boss comes every 5 stages: you have 30 seconds to beat it.',
+      rule: 'Tap the enemies and their shots. A boss comes every 5 stages: you have 30 seconds to beat it.',
     },
     'chain-reaction': {
       label: 'Chain Reaction',
@@ -82,6 +82,11 @@ export const en = {
       tagline: 'Dodge and survive',
       rule: 'Drive your tank, everything hunts you. Tap anywhere to push the enemies back. One defeat ends the run.',
     },
+  },
+
+  /** Said on arrival. */
+  maps: {
+    ruins: 'Ruins! Walls stop the shots, and new enemies are around.',
   },
 
   upgrades: {

@@ -8,7 +8,7 @@ import { generateItem } from './items.js';
 import { distance, nearest } from './math.js';
 import { updateEnemies } from './systems/enemies.js';
 import { updateProjectiles } from './systems/projectiles.js';
-import { updateSpawning } from './systems/spawning.js';
+import { createEnemy, updateSpawning } from './systems/spawning.js';
 import { createTank, updateTank } from './systems/tank.js';
 import { constrain, createWorld } from './world.js';
 
@@ -33,10 +33,11 @@ const NEW_PROGRESS = {
  * for what is only an instant (damage, explosion, stage...).
  */
 export class Game {
-  constructor({ modeId, viewport, progress = {}, rng = Math.random, emit = () => {} }) {
+  /** `factors` multiplies some stats: { range: 0.5 }. */
+  constructor({ modeId, viewport, progress = {}, factors = {}, rng = Math.random, emit = () => {} }) {
     this.mode = MODES[modeId];
-    this.map = MAPS[this.mode.map];
-    this.world = createWorld(this.map, viewport);
+    this.viewport = viewport;
+    this.factors = factors;
     this.rng = rng;
     this.emit = emit;
     this.input = { x: 0, y: 0 }; // direction asked by the player, length 0 to 1
@@ -48,6 +49,7 @@ export class Game {
     this.progress = { ...progress, levels: { ...progress.levels }, gear: this.inventory };
     this.earned = 0;
     this.isOver = false; // a run that ended waits for newRun()
+    this.buildWorld();
     this.tank = createTank(this.world);
     this.tank.hp = this.stat('armor');
     constrain(this.world, this.tank);
@@ -58,6 +60,10 @@ export class Game {
 
   get isBossStage() {
     return this.progress.stage % BALANCE.bossEvery === 0;
+  }
+
+  get mapId() {
+    return this.mode.maps.findLast(({ from = 1 }) => this.progress.stage >= from).map;
   }
 
   /** 0 to 1. A boss not there yet is a boss in full health. */
@@ -82,7 +88,7 @@ export class Game {
   stat(id) {
     const { value, boostedByCores } = UPGRADES[id];
     const boost = boostedByCores ? 1 + this.progress.cores * BALANCE.restart.damagePerCore : 1;
-    return value(this.level(id)) * boost * (1 + this.inventory.bonus(id));
+    return value(this.level(id)) * boost * (1 + this.inventory.bonus(id)) * (this.factors[id] ?? 1);
   }
 
   cost(id) {
@@ -162,7 +168,8 @@ export class Game {
   }
 
   resize(viewport) {
-    this.world = createWorld(this.map, viewport);
+    this.viewport = viewport;
+    this.buildWorld();
     for (const body of [this.tank, ...this.enemies]) constrain(this.world, body);
   }
 
@@ -177,12 +184,24 @@ export class Game {
 
   /** Destroys the enemy projectile under `point`. Returns false if there is none. */
   tapShot(point, reach) {
-    const hostile = this.projectiles.filter(({ type }) => type.hostile);
-    const shot = nearest(hostile, point);
-    if (!shot || distance(shot, point) > shot.radius + reach) return false;
+    const shot = nearest(this.shotsWithin(point, reach), point);
+    if (shot) this.destroyShot(shot);
+    return Boolean(shot);
+  }
+
+  /** The enemy projectiles that touch a circle. */
+  shotsWithin(point, radius) {
+    return this.projectiles.filter((shot) => shot.type.hostile && distance(shot, point) <= shot.radius + radius);
+  }
+
+  destroyShot(shot) {
     this.projectiles.splice(this.projectiles.indexOf(shot), 1);
     this.emit('explosion', { x: shot.x, y: shot.y, radius: shot.radius * 2 });
-    return true;
+  }
+
+  /** Without a position, away from the tank. */
+  spawn(typeId, position) {
+    this.enemies.push(createEnemy(this, typeId, position));
   }
 
   damageTank(amount) {
@@ -205,7 +224,8 @@ export class Game {
   }
 
   damage(enemy, amount, { crit = false, chain = 1 } = {}) {
-    if (enemy.hp <= 0) return;
+    // One hit can reach several enemies, and the first deaths can end the stage: the others are not there any more.
+    if (enemy.hp <= 0 || !this.enemies.includes(enemy)) return;
     if (enemy.type.boss) amount *= 1 + this.inventory.bonus('boss');
     enemy.hp -= amount;
     enemy.flash = 0.08;
@@ -252,6 +272,7 @@ export class Game {
     progress.kills++;
     this.emit('kill', { x: enemy.x, y: enemy.y, enemy });
     mode.onKill?.(this, enemy);
+    enemy.type.onDeath?.(this, enemy);
     this.trigger('onKill', enemy);
     this.dropLoot(enemy);
     if (progress.kills >= this.quota) this.enterStage(progress.stage + 1);
@@ -268,13 +289,23 @@ export class Game {
   enterStage(stage) {
     const { progress } = this;
     const leavingBoss = this.isBossStage;
+    const oldMap = this.mapId;
     progress.stage = stage;
     progress.maxStage = Math.max(progress.maxStage, stage);
     progress.bestStage = Math.max(progress.bestStage, stage);
     progress.kills = 0;
+    const isNewMap = this.mapId !== oldMap;
+    if (isNewMap) {
+      this.buildWorld();
+      constrain(this.world, this.tank);
+    }
     // Between two normal stages the field stays, so that a chain is never cut.
-    if (this.isBossStage || leavingBoss) this.clearField();
-    this.emit('stage', { stage, boss: this.isBossStage });
+    if (this.isBossStage || leavingBoss || isNewMap) this.clearField();
+    this.emit('stage', { stage, boss: this.isBossStage, newMap: isNewMap ? this.mapId : null });
+  }
+
+  buildWorld() {
+    this.world = createWorld(MAPS[this.mapId], this.viewport);
   }
 
   clearField() {
