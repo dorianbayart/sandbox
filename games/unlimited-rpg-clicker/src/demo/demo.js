@@ -62,6 +62,10 @@ export class Demo {
     for (const enemy of enemies) this.drawEnemy(surface, enemy);
     for (const { type, x, y, angle } of projectiles) surface.sprite(type.sprite, { x, y, angle, pixel: type.pixel });
     surface.sprite('tank', { x: tank.x, y: tank.y, angle: tank.heading });
+    for (const { turn, side } of this.game.arsenal.barrels) {
+      const angle = tank.aim + turn;
+      surface.sprite('cannon', { x: tank.x - Math.sin(angle) * side, y: tank.y + Math.cos(angle) * side, angle });
+    }
     surface.sprite('turret', { x: tank.x, y: tank.y, angle: tank.aim });
     this.effects.draw(surface);
   }

@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "balance": "node tools/balance.js"
+    "balance": "node tools/balance.js",
+    "weapons": "node tools/weapons.js",
+    "icon": "node tools/icon.js",
+    "precache": "node tools/precache.js"
   }
 }

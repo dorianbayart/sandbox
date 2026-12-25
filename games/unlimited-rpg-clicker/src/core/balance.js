@@ -31,5 +31,8 @@ export const BALANCE = {
     damagePerCore: 0.25,
   },
 
+  /** Special weapons: how many are offered after a boss, and how much more often one that can still improve comes back. */
+  weapons: { size: 3, ownedWeight: 1.5 },
+
   offline: { rate: 0.1, maxSeconds: 3600 }, // before the bonuses of the gear
 };

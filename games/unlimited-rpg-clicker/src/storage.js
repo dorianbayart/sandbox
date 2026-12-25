@@ -35,6 +35,31 @@ export const writeSave = (modeId, progress) => {
   }
 };
 
+const CODE = 'URPG1:';
+
+/** All the games in one text, empty if there is none. Only numbers and ids inside: btoa is enough. */
+export const exportSaves = (modeIds) => {
+  const saves = Object.fromEntries(modeIds.map((id) => [id, loadSave(id)]).filter(([, save]) => save));
+  return Object.keys(saves).length ? CODE + btoa(JSON.stringify(saves)) : '';
+};
+
+/** { modeId: save } or null. Spaces and line breaks may have been added on the way. */
+export const readCode = (code, modeIds) => {
+  try {
+    const text = code.replace(/\s/g, '');
+    if (!text.startsWith(CODE)) return null;
+    const saves = clean(JSON.parse(atob(text.slice(CODE.length))));
+    const known = modeIds.filter((id) => saves[id]?.progress?.stage >= 1).map((id) => [id, saves[id]]);
+    return known.length ? Object.fromEntries(known) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const importSaves = (saves) => {
+  for (const [modeId, { progress }] of Object.entries(saves)) writeSave(modeId, progress);
+};
+
 /** The language picked by the player, or null. */
 export const loadLanguage = () => {
   try {

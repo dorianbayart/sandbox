@@ -1,4 +1,3 @@
-import { POWERS } from '../content/gear/powers.js';
 import { isItem, itemWorth, sumBonuses } from './items.js';
 
 export const SLOTS = 3;
@@ -6,6 +5,8 @@ export const BAG_SIZE = 6;
 
 /** Few slots, and a small bag that keeps the best: the player has to choose, never to tidy up. */
 export class Inventory {
+  onChange = () => {}; // called when what is worn changes
+
   constructor({ equipped = [], bag = [] } = {}) {
     this.equipped = equipped.filter(isItem).slice(0, SLOTS);
     this.bag = bag.filter(isItem).slice(0, BAG_SIZE);
@@ -14,7 +15,7 @@ export class Inventory {
 
   refresh() {
     this.bonuses = sumBonuses(this.equipped);
-    this.powers = this.equipped.filter(({ power }) => power).map(({ power }) => POWERS[power]);
+    this.onChange();
   }
 
   get hasFreeSlot() {
@@ -25,9 +26,9 @@ export class Inventory {
     return this.bonuses[id] ?? 0;
   }
 
-  /** Sum of a numeric field over the powers worn. */
-  power(field) {
-    return this.powers.reduce((sum, power) => sum + (power[field] ?? 0), 0);
+  /** The special weapons that come with the items worn, by id. */
+  get powers() {
+    return this.equipped.map(({ power }) => power).filter(Boolean);
   }
 
   /** Wears the item if a slot is free, else puts it in the bag. Returns the item that had to go, if any. */

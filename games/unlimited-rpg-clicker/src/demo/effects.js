@@ -1,5 +1,6 @@
 import { formatNumber } from '../ui/format.js';
 import { createDebris, debrisAlpha, moveDebris } from '../view/debris.js';
+import { isCovered, Tally } from '../view/tally.js';
 
 const MAX_ITEMS = 200;
 
@@ -36,18 +37,25 @@ const KINDS = {
 /** Everything that lives less than a second: same role as view/effects.js, on a 2D canvas. */
 export class Effects {
   items = [];
+  tally = new Tally();
 
   add(kind, item) {
-    this.items.push({ age: 0, ...item, kind: KINDS[kind] });
+    const added = { age: 0, ...item, kind: KINDS[kind] };
+    this.items.push(added);
     if (this.items.length > MAX_ITEMS) this.items.shift();
+    return added;
   }
 
   explosion({ x, y, radius }) {
-    this.add('ring', { x, y, radius, life: 0.35 });
+    const rings = this.items.filter(({ kind }) => kind === KINDS.ring);
+    if (!isCovered(rings, { x, y, radius }, ({ age }) => age < 0.17)) this.add('ring', { x, y, radius, life: 0.35 });
   }
 
-  damage({ x, y, amount, crit }) {
-    this.add('number', { x: x + (Math.random() - 0.5) * 16, y, amount, crit, life: 0.7 });
+  damage(hit) {
+    this.tally.add(hit, ({ amount, crit }, running) => {
+      const label = running ?? this.add('number', { x: hit.x + (Math.random() - 0.5) * 16, y: hit.y, life: 0.7 });
+      return Object.assign(label, { amount, crit });
+    });
   }
 
   kill(data) {
@@ -55,6 +63,7 @@ export class Effects {
   }
 
   update(dt) {
+    this.tally.update(dt);
     for (const item of this.items) item.kind.move(item, dt);
     this.items = this.items.filter(({ age, life }) => age < life);
   }

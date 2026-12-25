@@ -5,8 +5,8 @@ import { h, setText, wireDialog } from './dom.js';
 import { formatDuration, formatFactor, formatNumber, STAT_FORMATS } from './format.js';
 import { StageBar } from './stageBar.js';
 
-const TOAST_MS = 3500;
-const READING_MS = 55; // per character: the rule of a mode is long
+const TOAST_SECONDS = 3.5;
+const READING_SECONDS = 0.055; // per character: the rule of a mode is long
 const DEFEAT_MS = 4500;
 
 /** Gold, stage, shop and restart, around the arena. */
@@ -87,11 +87,10 @@ export class Hud {
     return { id, button, price, value };
   }
 
+  /** Counted in game time: a dialog that opens over it does not use it up. */
   notify(message) {
-    clearTimeout(this.toastTimer);
     this.toast.textContent = message;
-    this.toast.classList.add('visible');
-    this.toastTimer = setTimeout(() => this.toast.classList.remove('visible'), Math.max(TOAST_MS, message.length * READING_MS));
+    this.toastLeft = Math.max(TOAST_SECONDS, message.length * READING_SECONDS);
   }
 
   /** Large, but not blocking: a game left alone has to go on. */
@@ -118,7 +117,7 @@ export class Hud {
     this.defeatStages.textContent = stages;
     this.defeatText.textContent = text;
     this.newRun.hidden = true;
-    this.toast.classList.remove('visible');
+    this.toastLeft = 0;
     this.defeat.hidden = false;
   }
 
@@ -127,7 +126,9 @@ export class Hud {
     this.defeat.hidden = true;
   }
 
-  render(game) {
+  render(game, dt) {
+    this.toastLeft -= dt;
+    this.toast.classList.toggle('visible', this.toastLeft > 0);
     const { progress } = game;
     setText(this.gold, formatNumber(progress.gold));
     this.stageBar.render(game);

@@ -27,6 +27,8 @@ const wayToEnemy = ({ world, tank }, enemies) => {
   return best.next;
 };
 
+const COMFORT = { radius: 8 }; // stops where two shells side by side pass, not where one grazes a corner
+
 const drive = (game, enemies, isBusy, dt) => {
   const { tank, mode, input } = game;
   const from = { x: tank.x, y: tank.y };
@@ -42,27 +44,10 @@ const drive = (game, enemies, isBusy, dt) => {
   if (distance(from, tank) > 0.01) tank.heading = angleTo(from, tank);
 };
 
-const SHELL_GAP = 12; // world units between two shells: side by side, or they pass on each side of a distant target
-
 const fire = (game) => {
-  const { tank, mode } = game;
-  const type = PROJECTILES[mode.projectile];
-  tank.reload = 1 / game.stat('speed');
-  const shells = 1 + game.inventory.power('extraShells');
-  for (let i = 0; i < shells; i++) {
-    const side = (i - (shells - 1) / 2) * SHELL_GAP;
-    game.projectiles.push({
-      type,
-      x: tank.x - Math.sin(tank.aim) * side,
-      y: tank.y + Math.cos(tank.aim) * side,
-      radius: type.radius,
-      angle: tank.aim,
-      damage: game.stat('damage'),
-      life: type.life,
-      pierce: game.inventory.power('pierce'),
-      hit: new Set(), // enemies already gone through
-    });
-  }
+  game.tank.reload = 1 / game.stat('speed');
+  game.fireBarrels();
+  game.trigger('onFire'); // may shorten the reload
 };
 
 export const updateTank = (game, dt) => {
@@ -75,7 +60,7 @@ export const updateTank = (game, dt) => {
 
   tank.reload -= dt;
   tank.tapCooldown = Math.max(0, tank.tapCooldown - dt);
-  drive(game, enemies, isInRange(), dt);
+  drive(game, enemies, isInRange() && hasLineOfFire(world, tank, target, COMFORT), dt);
 
   if (target) {
     tank.aim = angleTo(tank, target);

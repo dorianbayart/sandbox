@@ -1,3 +1,5 @@
+import { ICONS } from './icons.js';
+
 const ITEM = { fill: 'item', accent: 'rarity' };
 
 /**
@@ -25,16 +27,13 @@ export const SPRITES = {
   },
   turret: {
     colors: { fill: 'tank', accent: 'tankAccent' },
-    pivot: { x: 3.5, y: 3.5 },
-    rows: [
-      '.#####........',
-      '#+++++#.......',
-      '#+++++########',
-      '#+++++ooooooo#',
-      '#+++++########',
-      '#+++++#.......',
-      '.#####........',
-    ],
+    rows: ['.#####.', '#+++++#', '#+++++#', '#+++++#', '#+++++#', '#+++++#', '.#####.'],
+  },
+  // As many as the tank has barrels, from the middle of the turret, which hides their start.
+  cannon: {
+    colors: { fill: 'tank', accent: 'tankAccent' },
+    pivot: { x: 0.5, y: 1.5 },
+    rows: ['###########', '#ooooooooo#', '###########'],
   },
   mine: {
     colors: { fill: 'mine', accent: 'mineAccent' },
@@ -162,6 +161,143 @@ export const SPRITES = {
   shell: {
     colors: { fill: 'tank', accent: 'tankAccent' },
     rows: ['####.', '#+++#', '####.'],
+  },
+  heavyShell: {
+    colors: { fill: 'tank', accent: 'tankAccent' },
+    rows: [
+      '########..',
+      '#oooooo##.',
+      '#ooo+++++#',
+      '#ooo++++++',
+      '#ooo+++++#',
+      '#oooooo##.',
+      '########..',
+    ],
+  },
+  pellet: {
+    colors: { fill: 'tank', accent: 'tankAccent' },
+    rows: ['.#.', '#+#', '.#.'],
+  },
+  missile: {
+    colors: { fill: 'item', accent: 'boss' },
+    rows: [
+      '##.......',
+      '#o#####..',
+      '.#ooo++#.',
+      '+#ooo+++#',
+      '.#ooo++#.',
+      '#o#####..',
+      '##.......',
+    ],
+  },
+  boomerang: {
+    colors: { fill: 'tank', accent: 'tankAccent' },
+    rows: [
+      '#####......',
+      '#+oo###....',
+      '#ooooo##...',
+      '###oooo##..',
+      '..###ooo#..',
+      '....##oo##.',
+      '.....#ooo#.',
+      '.....##oo#.',
+      '......#oo#.',
+      '......#++#.',
+      '......####.',
+    ],
+  },
+
+  // What the special weapons put on the field: content/gadgets.js.
+  drone: {
+    colors: { fill: 'tank', accent: 'tankAccent' },
+    rows: [
+      '.##....##.',
+      '#++#..#++#',
+      '.########.',
+      '..#oooo##.',
+      '..#oo++++#',
+      '..#oooo##.',
+      '.########.',
+      '#++#..#++#',
+      '.##....##.',
+    ],
+  },
+  saw: {
+    colors: { fill: 'item', accent: 'boss' },
+    rows: [
+      '...#.#.#...',
+      '..#######..',
+      '.##ooooo##.',
+      '##ooooooo##',
+      '.#oo###oo#.',
+      '##oo#+#oo##',
+      '.#oo###oo#.',
+      '##ooooooo##',
+      '.##ooooo##.',
+      '..#######..',
+      '...#.#.#...',
+    ],
+  },
+  beacon: {
+    colors: { fill: 'boss', accent: 'boss' },
+    rows: [
+      '.....+.....',
+      '...+++++...',
+      '..+..+..+..',
+      '.+.......+.',
+      '.+.......+.',
+      '+++..+..+++',
+      '.+.......+.',
+      '.+.......+.',
+      '..+..+..+..',
+      '...+++++...',
+      '.....+.....',
+    ],
+  },
+  sentry: {
+    colors: { fill: 'tank', accent: 'tankAccent' },
+    pivot: { x: 5.5, y: 4.5 },
+    rows: [
+      '..#######......',
+      '.#ooooooo#.....',
+      '#ooooooooo#....',
+      '#ooo###########',
+      '#ooo#+++++++++#',
+      '#ooo###########',
+      '#ooooooooo#....',
+      '.#ooooooo#.....',
+      '..#######......',
+    ],
+  },
+  vortex: {
+    colors: { fill: 'epic', accent: 'epic' },
+    rows: [
+      '...+++++...',
+      '..+.....+..',
+      '.+..+++..+.',
+      '+..+...+..+',
+      '+.+..+..+.+',
+      '+.+.+.+.+.+',
+      '+.+..++.+.+',
+      '.+.+...+..+',
+      '..+.+++..+.',
+      '...+....+..',
+      '....++++...',
+    ],
+  },
+  charge: {
+    colors: { fill: 'item', accent: 'boss' },
+    rows: [
+      '....#....',
+      '.#.###.#.',
+      '..#ooo#..',
+      '.#o+++o#.',
+      '##o+++o##',
+      '.#o+++o#.',
+      '..#ooo#..',
+      '.#.###.#.',
+      '....#....',
+    ],
   },
 
   bossShot: {
@@ -339,20 +475,22 @@ export const SPRITES = {
 
 const ROLES = { '#': 'line', o: 'fill', '+': 'accent' };
 
+const drawingOf = (id) => SPRITES[id] ?? ICONS[id];
+
 /** Calls draw(x, y, width, color) for each run of identical pixels. */
 export const paintSprite = (id, theme, draw) => {
-  const { rows, colors } = SPRITES[id];
+  const { rows, colors } = drawingOf(id);
   const palette = { line: theme.line, fill: theme[colors.fill], accent: theme[colors.accent] };
   rows.forEach((row, y) => {
     for (const { 0: run, index } of row.matchAll(/#+|o+|\++/g)) draw(index, y, run.length, palette[ROLES[run[0]]]);
   });
 };
 
-export const spriteSize = (id) => ({ width: SPRITES[id].rows[0].length, height: SPRITES[id].rows.length });
+export const spriteSize = (id) => ({ width: drawingOf(id).rows[0].length, height: drawingOf(id).rows.length });
 
 export const spritePivot = (id) => {
   const { width, height } = spriteSize(id);
-  return SPRITES[id].pivot ?? { x: width / 2, y: height / 2 };
+  return drawingOf(id).pivot ?? { x: width / 2, y: height / 2 };
 };
 
 /** Same drawing for the HTML pages and the 2D canvases, without PixiJS. */
@@ -371,5 +509,5 @@ export const spriteCanvas = (id, theme, pixel = 4) => {
 
 const GROWTH_TIME = 0.25; // seconds
 
-/** World units per sprite pixel. Enemies grow when they appear, shells have no age. */
+/** World units per sprite pixel. Enemies and gadgets grow when they appear, shells have no age. */
 export const pixelOf = ({ type, age = GROWTH_TIME }) => type.pixel * Math.min(1, age / GROWTH_TIME);

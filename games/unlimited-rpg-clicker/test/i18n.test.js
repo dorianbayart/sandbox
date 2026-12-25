@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AFFIXES } from '../src/content/gear/affixes.js';
 import { BASES } from '../src/content/gear/bases.js';
-import { POWERS } from '../src/content/gear/powers.js';
+import { WEAPONS } from '../src/content/weapons/index.js';
 import { RARITIES } from '../src/content/gear/rarities.js';
 import { MODES } from '../src/content/modes/index.js';
 import { UPGRADES } from '../src/content/upgrades.js';
@@ -21,8 +21,8 @@ test('all languages have the same texts', () => {
 });
 
 test('everything in content/ has its texts', () => {
-  const { gear, modes, upgrades } = LANGUAGES.en;
-  const pairs = [[MODES, modes], [UPGRADES, upgrades], [BASES, gear.bases], [AFFIXES, gear.affixes], [POWERS, gear.powers], [RARITIES, gear.rarities]];
+  const { gear, modes, upgrades, weapons } = LANGUAGES.en;
+  const pairs = [[MODES, modes], [UPGRADES, upgrades], [BASES, gear.bases], [AFFIXES, gear.affixes], [WEAPONS, weapons], [RARITIES, gear.rarities]];
   for (const [content, texts] of pairs) assert.deepEqual(Object.keys(content).sort(), Object.keys(texts).sort());
   for (const [id, { format = 'compact' }] of Object.entries(UPGRADES)) assert.ok(STAT_FORMATS[format], id);
 });
@@ -41,11 +41,21 @@ test('the language of the browser is used when the game speaks it', () => {
   assert.equal(preferredLanguage([]), 'en');
 });
 
+test('the special weapons say what they do at any rank, without a hole in the text', () => {
+  for (const { weapons } of Object.values(LANGUAGES)) {
+    for (const [id, { at }] of Object.entries(WEAPONS)) {
+      const texts = [1, 2, 3, 4, 5, 6, 7].map((rank) => weapons[id].text(at(rank)));
+      for (const text of texts) assert.doesNotMatch(text, /undefined|NaN|Infinity|\d\.\d{3}| {2}/, `${id}: ${text}`);
+      assert.notEqual(texts[0], texts[1], `${id}: rank 2 says what is better`);
+    }
+  }
+});
+
 test('names and numbers follow the language', (context) => {
   context.after(() => setLanguage('en'));
   const affixes = ['offlineTime', 'damage', 'armor'].map((id) => ({ id, roll: 0.5 }));
   const item = { base: 'battery', rarity: 'legendary', level: 20, affixes, power: 'twin' };
-  assert.equal(itemName(item), 'Twin Heavy Battery of the Bear');
+  assert.equal(itemName(item), 'Heavy Battery of the Bear (Twin Cannon)');
   assert.equal(formatBonus(0.045), '+4.5%');
   assert.equal(formatDuration(9000), '2h 30');
   setLanguage('fr');

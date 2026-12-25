@@ -1,10 +1,11 @@
 import { Container, Sprite } from '../../pixi.min.mjs';
 import { pixelOf } from './sprites.js';
 
-/** Keeps one sprite per entity, for a list whose entities come and go. */
+/** Keeps one sprite per entity, for a list whose entities come and go. `tintOf(entity)` colours it, white changing nothing. */
 export class SpriteLayer extends Container {
-  constructor() {
+  constructor({ tintOf = () => 0xffffff } = {}) {
     super();
+    this.tintOf = tintOf;
     this.sprites = new Map();
   }
 
@@ -25,7 +26,8 @@ export class SpriteLayer extends Container {
       sprite.texture = entity.flash > 0 ? flash : normal;
       sprite.scale.set(pixelOf(entity));
       sprite.position.set(entity.x, entity.y);
-      sprite.rotation = entity.angle ?? 0;
+      sprite.rotation = (entity.angle ?? 0) + (entity.type.spin ?? 0) * (entity.age ?? entity.life);
+      sprite.tint = this.tintOf(entity);
     }
   }
 }

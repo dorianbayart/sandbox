@@ -32,7 +32,7 @@ Self-driving cars learn to overtake traffic on a winding procedural road, genera
 ### Unlimited RPG Clicker
 [![Unlimited RPG Clicker](assets/thumbs/unlimited-rpg-clicker.webp)](games/unlimited-rpg-clicker)
 
-Tap the mines, upgrade your tank and beat the bosses in three game modes, built with PixiJS: [Unlimited RPG Clicker](games/unlimited-rpg-clicker)
+Tap the mines, upgrade your tank and beat the bosses in three game modes, with dozens of special weapons that add up. Installs as an app and plays offline, built with PixiJS: [Unlimited RPG Clicker](games/unlimited-rpg-clicker)
 
 ### Idle Empires
 A multiplayer incremental idle game: grow your empire, trade and fight other players. Node.js server, work in progress: [Idle Empires](games/idle-empires/README.md)

@@ -1,3 +1,5 @@
+import { weapons } from './weapons.en.js';
+
 const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
 
 const gear = {
@@ -26,13 +28,6 @@ const gear = {
     offlineRate: { label: 'offline gold', prefix: 'Tireless', suffix: 'of the Sleeper' },
     gold: { label: 'gold', prefix: 'Gilded', suffix: 'of Greed' },
   },
-  powers: {
-    twin: { label: 'Twin', text: 'Fires one more shell' },
-    piercing: { label: 'Piercing', text: 'Shells go through 2 enemies' },
-    explosive: { label: 'Explosive', text: 'Shells explode for 40% of their damage' },
-    conductor: { label: 'Conductor', text: 'Taps jump to 2 more enemies for 50%' },
-    overload: { label: 'Overload', text: 'Kills have a 15% chance to explode for 3 cannon hits' },
-  },
   rarities: { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' },
 };
 
@@ -51,18 +46,39 @@ export const en = {
 
   itemName: ({ base, prefix, suffix, power }) =>
     [
-      power && gear.powers[power].label,
       prefix && gear.affixes[prefix].prefix,
       gear.bases[base],
       suffix && gear.affixes[suffix].suffix,
+      power && `(${weapons[power].label})`,
     ]
       .filter(Boolean)
       .join(' '),
+
+  weapons,
+
+  /** The special weapons of the run, chosen after the bosses. */
+  arsenal: {
+    title: 'Special weapons',
+    choose: 'Choose a weapon',
+    more: (count) => `${count} more to choose after this one.`,
+    resume: (seconds) => `The game goes on in ${seconds}s. Your choice will wait.`,
+    fresh: 'New',
+    rank: (rank) => `Rank ${rank}`,
+    upgrade: (from, to) => `Rank ${from} → ${to}`,
+    take: (weapon) => `Take ${weapon}`,
+    owned: 'Your weapons',
+    none: 'Each boss you beat lets you choose a special weapon. They add up, until you restart.',
+    button: (count) => `Special weapons: ${count}`,
+    close: 'Close',
+  },
 
   menu: {
     language: 'Language',
     newGame: 'New game',
     progress: (stage, best) => `Stage\u00a0${stage}, best\u00a0${best}`,
+    saves: 'Saves',
+    install: 'Install',
+    update: 'Update',
   },
 
   /** tagline: a few words for the menu. rule: shown when the mode opens. */
@@ -135,12 +151,32 @@ export const en = {
     continue: 'Continue',
   },
 
+  /** Moving the games to another device, or to the installed app. */
+  saves: {
+    title: 'Move my games',
+    export: 'To play somewhere else, copy this code:',
+    copy: 'Copy the code',
+    copied: 'Copied',
+    byHand: 'Copy the selected text',
+    import: 'To bring your games back, paste a code here:',
+    invalid: 'This code does not work. Is it complete?',
+    game: (mode, stage) => `${mode}: stage ${stage}`,
+    confirm: 'Replace my games',
+    close: 'Close',
+  },
+
+  install: {
+    title: 'Install the game',
+    text: 'In Safari, tap the Share button, then “Add to Home Screen”. The app starts with its own saves: use the “Saves” button to bring yours.',
+    close: 'Got it',
+  },
+
   restart: {
     button: (gain) => `Restart for ×${gain} damage`,
     locked: (stage) => `Restart bonus from stage ${stage}`,
     title: 'Restart this mode?',
     text: (gain) =>
-      `You go back to stage 1 and lose your gold, your upgrades and your bag. You keep the gear you wear, and your damage is multiplied by ${gain} for good.`,
+      `You go back to stage 1 and lose your gold, your upgrades, your special weapons and your bag. You keep the gear you wear, your damage is multiplied by ${gain} for good, and there will be other weapons to choose.`,
     cancel: 'Keep playing',
     confirm: 'Restart',
     done: 'Back to stage 1, stronger.',
@@ -162,8 +198,8 @@ export const en = {
     equip: 'Equip',
     swapLabel: (worn, item) => `Swap ${worn} for ${item}`,
     equipLabel: (item) => `Equip ${item}`,
-    powerGained: (power) => `${gear.powers[power].label} power`,
-    powerLost: (power) => `${gear.powers[power].label} power lost`,
+    powerGained: (power) => `Weapon: ${weapons[power].label}`,
+    powerLost: (power) => `Weapon lost: ${weapons[power].label}`,
     noChange: 'No change',
     discard: 'Throw away',
   },

@@ -11,12 +11,14 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="uRPG Clicker">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="src/main.js"></script>
 </head>
-<body data-screen="menu">
+<body data-screen="loading">
+
+  <div id="loading"><img src="icons/icon.svg" alt=""><p>Unlimited RPG Clicker</p></div>
 
   <main id="menu">
     <nav>
@@ -25,7 +27,12 @@
     </nav>
     <h1>Unlimited RPG Clicker</h1>
     <ul id="modes"></ul>
-    <footer>© 2026 <a href="https://github.com/dorianbayart">0xDBA</a></footer>
+    <footer>
+      <p>© 2026 <a href="https://github.com/dorianbayart">0xDBA</a></p>
+      <button id="update-button" type="button" class="primary" data-t="menu.update" hidden></button>
+      <button id="install-button" type="button" data-t="menu.install" hidden></button>
+      <button id="saves-button" type="button" data-t="menu.saves"></button>
+    </footer>
   </main>
 
   <main id="game">
@@ -47,6 +54,7 @@
     <aside>
       <div class="purse">
         <p class="gold"><b id="gold">0</b> <span data-t="hud.gold"></span></p>
+        <button id="arsenal-button" type="button"></button>
         <button id="gear-button" type="button"><span id="gear-new"></span><span id="gear-worn"></span></button>
       </div>
       <div id="shop"></div>
@@ -63,6 +71,16 @@
       <h3 id="gear-slots-title"></h3>
       <ul id="gear-slots"></ul>
     </dialog>
+    <dialog id="arsenal-dialog" aria-labelledby="arsenal-heading">
+      <header>
+        <h2 id="arsenal-heading"></h2>
+        <button type="button" data-close data-t="arsenal.close"></button>
+      </header>
+      <p id="arsenal-note"></p>
+      <div id="arsenal-offer"></div>
+      <h3 id="arsenal-owned-title" data-t="arsenal.owned"></h3>
+      <ul id="arsenal-owned"></ul>
+    </dialog>
     <dialog id="away-dialog" aria-labelledby="away-heading">
       <h2 id="away-heading" data-t="away.title"></h2>
       <p id="away-gold"></p>
@@ -76,6 +94,25 @@
       <button id="restart-confirm" type="button" class="primary" data-close data-t="restart.confirm"></button>
     </dialog>
   </main>
+
+  <dialog id="saves-dialog" aria-labelledby="saves-heading">
+    <header>
+      <h2 id="saves-heading" data-t="saves.title"></h2>
+      <button type="button" data-close data-t="saves.close"></button>
+    </header>
+    <label for="saves-code" data-t="saves.export"></label>
+    <textarea id="saves-code" rows="3" readonly></textarea>
+    <button id="saves-copy" type="button"></button>
+    <label for="saves-input" data-t="saves.import"></label>
+    <textarea id="saves-input" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <ul id="saves-found" role="status"></ul>
+    <button id="saves-confirm" type="button" class="primary" data-t="saves.confirm"></button>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-heading">
+    <h2 id="install-heading" data-t="install.title"></h2>
+    <p data-t="install.text"></p>
+    <button type="button" class="primary" data-close data-t="install.close"></button>
+  </dialog>
 
 </body>
 </html>

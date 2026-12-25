@@ -135,9 +135,35 @@ button {
   color: var(--ink);
 }
 
-body[data-screen='menu'] #game,
-body[data-screen='game'] #menu {
+body:not([data-screen='game']) #game,
+body:not([data-screen='menu']) #menu,
+body:not([data-screen='loading']) #loading {
   display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* --- Loading: follows the launch screen of the installed app, made of the icon and of the same colour --- */
+
+body[data-screen='loading'] {
+  background: #17251d;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  color: #eceef1;
+  font: 700 1.25rem 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+#loading img {
+  width: 128px;
 }
 
 /* --- Menu --- */
@@ -162,11 +188,29 @@ body[data-screen='menu'] {
   justify-content: space-between;
 }
 
+#menu footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#menu footer p {
+  margin-right: auto;
+}
+
 #menu .back,
 #menu footer,
 #menu footer a {
   color: var(--ink);
   font-size: 0.875rem;
+}
+
+/* The app has no site around it. */
+@media (display-mode: standalone) {
+  #menu .back {
+    visibility: hidden;
+  }
 }
 
 #language {
@@ -493,6 +537,7 @@ body[data-screen='menu'] {
 .upgrade {
   display: grid;
   grid-template-columns: 1fr auto;
+  column-gap: 0.375rem;
   align-items: baseline;
   padding-block: 0.375rem;
   text-align: left;
@@ -557,6 +602,27 @@ body[data-screen='menu'] {
   padding: 0.25rem 0.375rem 0.25rem 0.75rem;
 }
 
+#arsenal-button {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  padding: 0.25rem 0.625rem;
+}
+
+#arsenal-button canvas {
+  border-radius: 3px;
+  width: 22px;
+  image-rendering: pixelated;
+}
+
+#arsenal-button.due {
+  border-color: var(--fern);
+  background: var(--fern);
+  color: var(--paper);
+  font-weight: 600;
+}
+
 #gear-new.fresh {
   color: var(--fern);
   font-weight: 600;
@@ -585,32 +651,41 @@ body[data-screen='menu'] {
   height: 30px;
 }
 
-#gear-dialog {
+#gear-dialog,
+#arsenal-dialog,
+#saves-dialog {
   width: min(28rem, calc(100vw - 1rem));
   max-height: calc(100dvh - 1rem);
   padding: 1rem;
   overflow-y: auto;
 }
 
-#gear-dialog header {
+#gear-dialog header,
+#arsenal-dialog header,
+#saves-dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-#gear-dialog h3 {
+#gear-dialog h3,
+#arsenal-dialog h3 {
   margin: 0.75rem 0 0.375rem;
   font-size: 1rem;
 }
 
 #gear-dialog h4,
-#gear-dialog p {
+#gear-dialog p,
+.slot h4,
+.slot p {
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.35;
 }
 
-#gear-slots {
+#gear-slots,
+#arsenal-offer,
+#arsenal-owned {
   display: grid;
   gap: 0.375rem;
   margin: 0;
@@ -679,6 +754,102 @@ i.cell:empty {
   display: block;
 }
 
+/* --- Special weapons --- */
+
+#arsenal-dialog p {
+  margin: 0;
+}
+
+#arsenal-note {
+  margin: 0.25rem 0 0;
+}
+
+#arsenal-offer:not(:empty),
+#arsenal-owned:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+#arsenal-dialog h3:not([hidden]) + #arsenal-owned {
+  margin-top: 0;
+}
+
+.slot.weapon {
+  width: 100%;
+  border: 2px solid var(--fern);
+  text-align: left;
+}
+
+#arsenal-dialog .slot {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+#arsenal-dialog small {
+  display: inline;
+  margin-left: 0.25rem;
+  color: var(--fern);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .slot.weapon:hover {
+    outline: 2px solid var(--fern);
+  }
+}
+
+/* Three cards side by side where there is no height to stack them. */
+@media (max-height: 480px) and (min-width: 600px) {
+  #arsenal-dialog {
+    width: min(48rem, calc(100vw - 1rem));
+    max-width: none;
+  }
+
+  #arsenal-offer {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #arsenal-owned {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #arsenal-offer .slot {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+}
+
+/* --- Saves --- */
+
+#saves-dialog label {
+  display: block;
+  margin: 1rem 0 0.375rem;
+}
+
+#saves-dialog textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem ui-monospace, monospace; /* smaller, iOS zooms in */
+  resize: none;
+}
+
+#saves-found {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 #gear-dialog p span {
   display: inline-block;
   margin-right: 0.375rem;
@@ -732,7 +903,8 @@ dialog p {
   margin: 0 0.25rem 0.5rem 0; /* the two buttons wrap on phones */
 }
 
-dialog .primary {
+dialog .primary,
+#update-button {
   border-color: var(--fern);
   background: var(--fern);
   color: var(--paper);
@@ -778,6 +950,37 @@ dialog .primary {
     grid-column: 1 / -1;
   }
 
+  .upgrade {
+    padding-inline: 0.625rem;
+  }
+
+  /* On one line, whatever happens: the arena must not change its size. */
+  .purse {
+    flex-wrap: nowrap;
+  }
+
+  #gear-button {
+    position: relative;
+    padding-left: 0.375rem;
+  }
+
+  #gear-new {
+    display: none;
+  }
+
+  #gear-new.fresh {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: block;
+    width: 14px;
+    height: 14px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--fern);
+    color: transparent;
+  }
+
   aside:has(.upgrade:last-child:nth-child(odd)) #restart {
     grid-column: auto;
   }
@@ -802,6 +1005,22 @@ dialog .primary {
 
   body[data-screen='game'] {
     animation: keep-field 0.35s;
+  }
+
+  #loading img {
+    animation: beat 0.9s ease-in-out infinite alternate;
+  }
+
+  @keyframes beat {
+    to { scale: 1.08; }
+  }
+
+  #arsenal-dialog[open] {
+    animation: appear 0.3s;
+  }
+
+  @keyframes appear {
+    from { opacity: 0; translate: 0 12px; }
   }
 
   @keyframes open {
