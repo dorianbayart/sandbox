@@ -4,9 +4,15 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   // Defer the loading of the profile picture video
-  const profilePic = document.getElementById('profilePictureWebm')
-  profilePic.setAttribute('src', profilePic.getAttribute('data-src'))
-  setTimeout(() => document.getElementById('profilePicture').load(), 750)
+  setTimeout(() => {
+    const video = document.getElementById('profilePicture')
+    const sources = [...video.querySelectorAll('source')]
+    for (const source of sources) source.src = source.dataset.src
+
+    // No gateway answers: show the still picture instead of the pixellated one
+    sources.at(-1).addEventListener('error', () => video.poster = 'assets/26_optimized.avif')
+    video.load()
+  }, 750)
 
   // Update the footer with the current year date
   const currentYear = new Date().getFullYear()

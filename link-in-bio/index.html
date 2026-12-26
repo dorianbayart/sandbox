@@ -27,7 +27,7 @@
 
     <script src="js/script.js" defer fetchpriority="low"></script>
 
-    <link rel="preconnect" href="https://ipfs.io/" fetchpriority="low">
+    <link rel="preconnect" href="https://ipfs.filebase.io/" fetchpriority="low">
 
     <style>
       @media (prefers-color-scheme: light) {
@@ -132,13 +132,15 @@
   <body>
     <header>
       <video id="profilePicture" width=96 height=96 playsinline autoplay muted loop alt="Animated Profile Picture - Shadowy Super Coder NFT" poster="assets/26_pixellated.avif" fetchpriority="high">
-        <source id="profilePictureWebm" data-src="https://ipfs.io/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm" type="video/webm" alt="Animated Profile Picture - Shadowy Super Coder NFT" fetchpriority="low">
+        <!-- The same IPFS file through two gateways: the browser tries them in order -->
+        <source data-src="https://ipfs.filebase.io/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm" type="video/webm">
+        <source data-src="https://gateway.pinata.cloud/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm" type="video/webm">
         <img src="assets/26_optimized.avif" type="image/avif" alt="Profile Picture - Shadowy Super Coder NFT - AVIF" fetchpriority="low">
         <p>Your browser does not support the video tag.</p>
         <p>The original files are here:
           <ul>
-            <li><a href="https://ipfs.io/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm" target="_blank">Animated Profile Picture - Shadowy Super Coder NFT - webm</a></li>
-            <li><a href="https://ipfs.io/ipfs/QmZXPtGXK3pikNCRNUvjfaGeTwY5ja5zP2Zd2ZG9Q2zAAh/26.png" target="_blank">Profile Picture - Shadowy Super Coder NFT - png</a></li>
+            <li><a href="https://ipfs.filebase.io/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm" target="_blank">Animated Profile Picture - Shadowy Super Coder NFT - webm</a></li>
+            <li><a href="https://ipfs.filebase.io/ipfs/QmZXPtGXK3pikNCRNUvjfaGeTwY5ja5zP2Zd2ZG9Q2zAAh/26.png" target="_blank">Profile Picture - Shadowy Super Coder NFT - png</a></li>
           </ul>
         </p>
       </video>

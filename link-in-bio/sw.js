@@ -19,7 +19,7 @@ const CACHED_URLS = [
   'assets/unsplash_photo-1731569348001-e49c36947289_blur-96_auto-true_optimized.jpg',
   'assets/unsplash_photo-1731569348001-e49c36947289_blur-96_auto-true_optimized.avif',
   // 'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..900&display=swap',
-  'https://ipfs.io/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm',
+  'https://ipfs.filebase.io/ipfs/QmYzbTvmPUgabLHukU7uDGnSvgTJt5gMkrNHctEbrLVM6h/26.webm',
 ]
 const self = this // For scope
 
