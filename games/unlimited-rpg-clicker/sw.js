@@ -2,7 +2,7 @@
  * Offline play. Everything the game needs is kept in one go, and served from there: old and new modules never mix.
  * The two constants are written by `npm run precache`, to run after any change (the tests check it).
  */
-const VERSION = 'bf28a37df74e';
+const VERSION = 'caf81bc34b9a';
 const FILES = [
   './',
   'style.css',

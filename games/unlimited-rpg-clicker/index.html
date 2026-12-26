@@ -100,13 +100,22 @@
       <h2 id="saves-heading" data-t="saves.title"></h2>
       <button type="button" data-close data-t="saves.close"></button>
     </header>
-    <label for="saves-code" data-t="saves.export"></label>
-    <textarea id="saves-code" rows="3" readonly></textarea>
-    <button id="saves-copy" type="button"></button>
-    <label for="saves-input" data-t="saves.import"></label>
-    <textarea id="saves-input" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-    <ul id="saves-found" role="status"></ul>
-    <button id="saves-confirm" type="button" class="primary" data-t="saves.confirm"></button>
+    <ul id="saves-games"></ul>
+    <h3 data-t="saves.move"></h3>
+    <div class="pair">
+      <button id="saves-copy" type="button"></button>
+      <button id="saves-paste" type="button" data-t="saves.paste"></button>
+    </div>
+    <div id="saves-by-hand" hidden>
+      <label for="saves-code" data-t="saves.byHand"></label>
+      <textarea id="saves-code" rows="3" readonly></textarea>
+    </div>
+    <div id="saves-import" hidden>
+      <label for="saves-input" data-t="saves.import"></label>
+      <textarea id="saves-input" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <ul id="saves-found" role="status"></ul>
+      <button id="saves-confirm" type="button" class="primary" data-t="saves.confirm"></button>
+    </div>
   </dialog>
   <dialog id="install-dialog" aria-labelledby="install-heading">
     <h2 id="install-heading" data-t="install.title"></h2>

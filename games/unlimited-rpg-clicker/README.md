@@ -46,8 +46,10 @@ maximum. Legendary items also bring a special weapon, which adds up with the cho
 
 The game is a PWA: it installs from the menu, opens full screen and works offline. Its service worker only looks after its
 own folder and its own cache, so the other projects of the repository are not concerned. A new version downloads in the
-background, and the menu offers it. On an iPhone the installed game has its own storage: the "Saves" button of the menu
-moves the games, there or to another device, as a text to copy and paste.
+background, and the menu offers it. On an iPhone the installed game has its own storage: "My games", in the menu, moves
+the games there or to another device, as a text to copy and paste.
+
+"My games" also erases a mode, or all of them, after a confirmation. The language stays.
 
 `sw.js` lists the files to keep and carries a version, both written by `npm run precache`: run it before each commit that
 changes the game, or the players keep the old one. `npm test` fails when it was forgotten.

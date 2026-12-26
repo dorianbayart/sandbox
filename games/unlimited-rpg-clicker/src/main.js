@@ -150,7 +150,7 @@ onThemeChange(() => {
 
 // --- The installed app: src/pwa.js ---
 
-new SavesPanel(document.body, { modeIds: Object.keys(MODES), onImport: openMenu });
+new SavesPanel(document.body, { modeIds: Object.keys(MODES), onChange: openMenu });
 
 const installButton = document.querySelector('#install-button');
 const installDialog = document.querySelector('#install-dialog');

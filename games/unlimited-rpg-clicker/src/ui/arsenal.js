@@ -1,10 +1,9 @@
 import { WEAPONS } from '../content/weapons/index.js';
 import { t } from '../i18n/index.js';
 import { spriteCanvas } from '../view/sprites.js';
-import { h, setText, wireDialog } from './dom.js';
+import { guard, h, setText, wireDialog } from './dom.js';
 
 const OPENS_AFTER = 0.8; // seconds, to see the boss explode
-const GUARD_MS = 600; // the boss was being tapped: the first taps must not choose
 
 /** The special weapons: the choice after a boss, and the ones that are owned. */
 export class ArsenalPanel {
@@ -84,7 +83,7 @@ export class ArsenalPanel {
     this.offer.replaceChildren(...offer.map((id) => this.choice(id)));
     this.ownedTitle.hidden = !active.length || !offer.length;
     this.owned.replaceChildren(...active.map(({ id, rank, weapon }) => h('li', { className: 'slot' }, ...this.describe(id, t.arsenal.rank(rank), weapon))));
-    this.guard();
+    guard(this.dialog); // the boss was being tapped
   }
 
   writeNote() {
@@ -110,14 +109,5 @@ export class ArsenalPanel {
 
   icon(id) {
     return spriteCanvas(id, this.getTheme());
-  }
-
-  /** The dialog opens under a finger that is still tapping. */
-  guard() {
-    clearTimeout(this.guardTimer);
-    this.dialog.inert = true;
-    this.guardTimer = setTimeout(() => {
-      this.dialog.inert = false;
-    }, GUARD_MS);
   }
 }
