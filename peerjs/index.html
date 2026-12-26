@@ -5,16 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>PeerJS · Sandbox</title>
-  <meta name="description" content="Testing the PeerJS library (WebRTC).">
+  <meta name="description" content="A small peer to peer boilerplate with PeerJS (WebRTC): share a room with a QR code.">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 
-  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script defer src="utils.js"></script>
-  <script defer src="draw.js"></script>
-  <script defer src="script.js"></script>
+  <script defer src="peerjs.min.js"></script>
+  <script type="module" src="main.mjs"></script>
 
   <link rel="stylesheet" href="../assets/css/knacss.css">
   <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -24,21 +23,25 @@
 
   <main>
     <section>
-      <h2 class="cursive">Configuration</h2>
-      <div>
-        <h3 class="cursive">My id</h3>
-        <span id="peerId"></span><button id="copyPeerIdButton" onclick="copyPeerId()">Copy</button>
+      <h2 class="cursive">Room</h2>
+      <p id="status" role="status">Connecting...</p>
+      <div id="invitation" hidden>
+        <div id="qr"></div>
+        <div>
+          <p>Scan the code with a phone, or send the <a id="link">invitation link</a>.</p>
+          <button type="button" id="copy">Copy the link</button>
+        </div>
       </div>
-      <div>
-        <h3 class="cursive">Join a room</h3>
-        <input id="roomToJoinInputId" name="RoomToJoin" placeholder="Room to join" type="text">
-        <button onclick="joinRoom()">Join</section>
-      </div>
+      <form id="join">
+        <label for="room">Or join a room:</label>
+        <input id="room" placeholder="Link or id" required>
+        <button>Join</button>
+      </form>
     </section>
 
     <section>
-      <h2 class="cursive">Draw</h2>
-      <canvas id="canvas" width="600" height="400" class="" onmousemove="updateUser(event)"></canvas>
+      <h2 class="cursive">Move your pointer here</h2>
+      <canvas id="canvas"></canvas>
     </section>
   </main>
 

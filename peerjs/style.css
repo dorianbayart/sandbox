@@ -1,0 +1,25 @@
+#invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#qr svg {
+  display: block;
+  width: 12rem;
+  height: 12rem;
+}
+
+#canvas {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 3 / 2;
+  background: #efefef;
+  touch-action: none;
+}
