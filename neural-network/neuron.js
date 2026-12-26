@@ -1,9 +1,8 @@
 'use strict'
 
-import { v4 as uuidv4 } from 'uuid'
 
 function Neuron(bias, rate) {
-  this.id = uuidv4()
+  this.id = crypto.randomUUID()
 
   this.bias = bias ?? Math.random() * 2 - 1 // [-1 ; 1]
   this.rate = rate ?? Math.random() * 0.15 + 0.05 // [0.05 ; 0.20]
