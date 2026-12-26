@@ -68,7 +68,9 @@ room.on('close', () => {
   $('status').innerHTML = 'The host has left. <a href="./">Create a new room</a>'
 })
 room.on('error', ({ type, message }) => {
-  if (type !== 'peer-unavailable') return $('status').textContent = message
+  if (type !== 'peer-unavailable') {
+    return $('status').textContent = `The connection failed: ${message || type}. Reload the page to try again.`
+  }
   $('invitation').hidden = true
   $('status').innerHTML = 'This room does not exist any more. <a href="./">Create a new room</a>'
 })
