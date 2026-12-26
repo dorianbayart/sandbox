@@ -1,89 +1,92 @@
-'use strict'
+import { qrcode, stringToBytes } from './qrcode-generator.mjs'
 
-let qrCode
-const qrParams = {
-  level: 'L',
-  size: 180,
-  value: ''
+const QUIET_ZONE = 4 // light modules required around the code
+
+const $ = id => document.getElementById(id)
+const form = $('qr-form'), canvas = $('qr'), svgContent = $('svg-content'), error = $('qr-error')
+const downloads = [$('download-png'), $('download-svg')]
+
+// The library works on Latin-1 by default: accents, emojis, etc. need UTF-8
+qrcode.stringToBytes = text => [...new TextEncoder().encode(text)]
+
+const createMatrix = (value, level) => {
+  const qr = qrcode(0, level) // 0 = smallest version that holds the data
+  qr.addData(value)
+  qr.make()
+
+  const count = qr.getModuleCount()
+  return Array.from({ length: count }, (_, y) => Array.from({ length: count }, (_, x) => qr.isDark(y, x)))
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  document.getElementById('qr-value').value = window.location
-
-  qrParams.level = document.getElementById('qr-error-correction').value
-  qrParams.size = document.getElementById('qr-size').value
-  qrParams.value = document.getElementById('qr-value').value
-
-  document.getElementById('qr-error-correction').addEventListener('change', (e) => {
-    qrCode.level = document.getElementById('qr-error-correction').value
-    exportQr()
+// Horizontal runs of dark modules: { x, y, length }
+const darkRuns = matrix => matrix.flatMap((row, y) => {
+  const runs = []
+  row.forEach((dark, x) => {
+    if (!dark) return
+    if (row[x - 1]) runs.at(-1).length++
+    else runs.push({ x, y, length: 1 })
   })
-
-  document.getElementById('qr-size').addEventListener('keyup', (e) => {
-    qrCode.size = document.getElementById('qr-size').value
-    exportQr()
-  })
-
-  document.getElementById('qr-size').addEventListener('change', (e) => {
-    qrCode.size = document.getElementById('qr-size').value
-    exportQr()
-  })
-
-  document.getElementById('qr-value').addEventListener('keyup', (e) => {
-    qrCode.value = document.getElementById('qr-value').value
-    exportQr()
-  })
-
-  document.getElementById('qr-value').addEventListener('change', (e) => {
-    qrCode.value = document.getElementById('qr-value').value
-    exportQr()
-  })
-
-  qrCode = new QRious({
-    element: document.getElementById('qr'),
-    level: qrParams.level,
-    size: qrParams.size,
-    value: qrParams.value
-  })
-
-  exportQr()
+  return runs
 })
 
-const exportQr = async () => {
-  try {
+const drawPng = (matrix, size) => {
+  const modules = matrix.length + 2 * QUIET_ZONE
+  const scale = Math.max(1, Math.floor(size / modules)) // whole pixels keep the edges sharp
+  canvas.width = canvas.height = Math.max(size, modules)
+  const offset = Math.floor((canvas.width - matrix.length * scale) / 2)
 
-    const data = qr.toDataURL() // => "data:image/png;base64,iVBOR...Fz6l6nn0AAAAAElFTkSuQmCC"
-    // const data = document.getElementById('qr').toDataURL('image/png') 
-    // console.log(data)
-
-    setTimeout(exportQrAsSvg, 40)
-
-  } catch(e) {
-    console.log(e)
-  }
-}
-
-const exportQrAsSvg = async () => {
-  const canvas = document.getElementById('qr')
   const ctx = canvas.getContext('2d')
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  const data = new Uint32Array(imageData.data)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = '#000'
+  for (const { x, y, length } of darkRuns(matrix)) {
+    ctx.fillRect(offset + x * scale, offset + y * scale, length * scale, scale)
+  }
+}
 
-  // Assume black pixels are module boundaries
-  let svgString = `<svg width="${canvas.width}" height="${canvas.height}">`
+// One unit per module and a single path: the file weighs the same at any size
+const createSvg = (matrix, size) => {
+  const modules = matrix.length + 2 * QUIET_ZONE
+  const path = darkRuns(matrix)
+    .map(({ x, y, length }) => `M${x + QUIET_ZONE} ${y + QUIET_ZONE}h${length}v1h-${length}z`)
+    .join('')
 
-  for (let y = 0; y < canvas.height; y++) {
-    for (let x = 0; x < canvas.width; x++) {
-      const index = (y * canvas.width + x) * 4 // 4 bytes per pixel (RGBA)
-      if (data[index] === 0) { // Black pixel (assuming black is 0)
-        // Draw a path for the module boundary
-        svgString += `<path d="M ${x} ${y} L ${x} ${y + 1} L ${x + 1} ${y} L ${x} ${y + 1} Z" fill="none" stroke="black" stroke-width="1"/>`
-      }
-    }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${modules} ${modules}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${modules}v${modules}H0z"/><path fill="#000" d="${path}"/></svg>`
+}
+
+const render = () => {
+  const value = $('qr-value').value
+  const size = Math.round($('qr-size').valueAsNumber)
+  if (!(size >= $('qr-size').min && size <= $('qr-size').max)) return // still typing
+
+  try {
+    const matrix = createMatrix(value, $('qr-error-correction').value)
+    drawPng(matrix, size)
+    svgContent.innerHTML = createSvg(matrix, size)
+    error.textContent = ''
+  } catch {
+    canvas.width = canvas.height = 0
+    svgContent.innerHTML = ''
+    error.textContent = `Too much data for a QR code (${stringToBytes(value).length} bytes): shorten it or lower the error correction.`
   }
 
-  svgString += `</svg>`
-
-  // Draw SVG on HTML
-  document.getElementById('svg-content').innerHTML = svgString
+  for (const button of downloads) button.disabled = !!error.textContent
 }
+
+const download = (blob, name) => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+$('download-png').addEventListener('click', () => canvas.toBlob(blob => download(blob, 'qr-code.png')))
+$('download-svg').addEventListener('click', () => {
+  download(new Blob([svgContent.innerHTML], { type: 'image/svg+xml' }), 'qr-code.svg')
+})
+form.addEventListener('input', render)
+form.addEventListener('submit', event => event.preventDefault())
+
+$('qr-value').value = window.location
+render()

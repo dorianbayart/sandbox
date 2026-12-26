@@ -5,16 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>QR Code · Sandbox</title>
-  <meta name="description" content="Generate a QR code.">
+  <meta name="description" content="Generate a QR code and download it in PNG or SVG.">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 
   <link rel="stylesheet" href="knacss.css">
   <link rel="stylesheet" href="common.css">
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"
-          integrity="sha512-pUhApVQtLbnpLtJn6DuzDD5o2xtmLJnJ7oBoMsBnzOkVkpqofGLGPaBJ6ayD2zQe3lCgCibhJBi4cj5wAxwVKA=="
-          crossorigin="anonymous"
-          referrerpolicy="no-referrer"></script>
 
   <script type="module" src="qr.mjs"></script>
 </head>
@@ -26,7 +21,7 @@
 
   <main>
     <section class="centered">
-      <form autocomplete="off">
+      <form id="qr-form" autocomplete="off">
         <p>
           <label for="qr-value">Data</label>
           <input id="qr-value" name="qr-value" type="text" placeholder="QR Code Value" title="QR Code Value" value="3.141592654" spellcheck="false">
@@ -34,7 +29,7 @@
 
         <p>
           <label for="qr-size">Size (pixels)</label>
-          <input id="qr-size" name="qr-size" type="number" step="1" min="42" title="QR Code Size in pixels" value="180">
+          <input id="qr-size" name="qr-size" type="number" step="1" min="42" max="4000" title="QR Code Size in pixels" value="180">
         </p>
 
         <p>
@@ -46,6 +41,8 @@
             <option value="H">H - 30% damage</option>
           </select>
         </p>
+
+        <p id="qr-error" role="alert"></p>
       </form>
     </section>
 
@@ -53,16 +50,20 @@
       <h2 class="cursive">PNG Format</h2>
 
       <canvas id="qr"></canvas>
+
+      <p><button type="button" id="download-png">Download PNG</button></p>
     </section>
 
     <section class="centered">
       <h2 class="cursive">SVG Format</h2>
 
       <div id="svg-content"></div>
+
+      <p><button type="button" id="download-svg">Download SVG</button></p>
     </section>
 
     <section>
-      <a href="https://github.com/neocotic/qrious" target="_blank">Uses QRious open source library</a>
+      <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank">Uses qrcode-generator open source library (MIT)</a>
     </section>
   </main>
 

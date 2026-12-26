@@ -47,7 +47,7 @@ An image to pixel perfect SVG converter: [Image to SVG](utils/pixel-perfect-conv
 ### QR Code
 [![QR Code](assets/thumbs/qr.webp)](utils/qr)
 
-Generate a QR code: [Qr](utils/qr)
+Generate a QR code and download it in PNG or SVG: [Qr](utils/qr)
 
 ### Emoji flags
 [![Emoji flags](assets/thumbs/emoji-flags.webp)](utils/emoji-flags)
