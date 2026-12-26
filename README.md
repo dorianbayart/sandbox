@@ -14,11 +14,6 @@ Source code is here: [https://github.com/dorianbayart/sandbox](https://github.co
 
 Blobs find the shortest way to your cursor through a maze that keeps changing: [Pathfinding](games/pathfinding)
 
-### Pixel Fortress
-[![Pixel Fortress](assets/thumbs/pixel-fortress.webp)](games/pixel-fortress)
-
-A pixelated game in-between Tower Defense and Clicker styles: [Pixel Fortress](games/pixel-fortress)
-
 ### Minimalist Tower War
 [![Minimalist Tower War](assets/thumbs/tower-war.webp)](games/tower-war)
 
