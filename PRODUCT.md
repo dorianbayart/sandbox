@@ -41,7 +41,7 @@ A working bench rather than a portfolio: every card opens a live demo that runs 
 
 ## Evidence on Hand
 
-- 20 project screenshots in `assets/thumbs/`.
+- 19 project screenshots in `assets/thumbs/`.
 - The projects themselves, all live on GitHub Pages.
 
 ## Product Principles

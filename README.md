@@ -34,15 +34,10 @@ A multiplayer incremental idle game: grow your empire, trade and fight other pla
 
 
 ## Tools
-### Image to PixelArt SVG
-[![Image to PixelArt SVG](assets/thumbs/pixelart-converter.webp)](utils/pixelart-converter)
-
-An image to pixel art SVG converter: [Image to PixelArt SVG](utils/pixelart-converter)
-
 ### Image to SVG
-[![Image to SVG](assets/thumbs/pixel-perfect-converter.webp)](utils/pixel-perfect-converter)
+[![Image to SVG](assets/thumbs/pixelart-converter.webp)](utils/pixelart-converter)
 
-An image to pixel perfect SVG converter: [Image to SVG](utils/pixel-perfect-converter)
+Turn an image into an SVG, pixel perfect or as pixel art with the size and number of colors you choose: [Image to SVG](utils/pixelart-converter)
 
 ### QR Code
 [![QR Code](assets/thumbs/qr.webp)](utils/qr)
