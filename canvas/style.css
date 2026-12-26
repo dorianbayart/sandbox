@@ -1,6 +1,7 @@
 html,
 body {
   overflow: hidden;
+  touch-action: none; /* the finger plays with the balls, it does not scroll */
 }
 
 body {

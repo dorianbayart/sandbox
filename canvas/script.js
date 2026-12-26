@@ -1,4 +1,4 @@
-'use script'
+'use strict'
 
 const canvas = document.createElement("canvas")
 const c = canvas.getContext('2d')
@@ -185,17 +185,20 @@ init()
 // Events
 window.addEventListener('resize', resizeEvent)
 
-window.addEventListener('mousemove', (event) => {
-  mouse.x = event.x * devicePixelRatio
-  mouse.y = event.y * devicePixelRatio
-})
+// Mouse, pen and touch
+const trackPointer = (event) => {
+  mouse.x = event.clientX * devicePixelRatio
+  mouse.y = event.clientY * devicePixelRatio
+}
+const forgetPointer = () => {
+  mouse.x = undefined
+  mouse.y = undefined
+}
 
-window.addEventListener('touchstart', (event) => {
-  mouse.x = event.x * devicePixelRatio
-  mouse.y = event.y * devicePixelRatio
+window.addEventListener('pointerdown', trackPointer)
+window.addEventListener('pointermove', trackPointer)
+window.addEventListener('pointercancel', forgetPointer)
+window.addEventListener('pointerup', (event) => {
+  if(event.pointerType !== 'mouse') forgetPointer() // a lifted finger is nowhere
 })
-
-window.addEventListener('touchmove', (event) => {
-  mouse.x = event.x * devicePixelRatio
-  mouse.y = event.y * devicePixelRatio
-})
+document.documentElement.addEventListener('mouseleave', forgetPointer)
