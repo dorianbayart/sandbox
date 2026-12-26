@@ -27,7 +27,7 @@ const nearest = (color, palette) => {
 
 // Starts from the most frequent color, then adds the one the palette renders worst.
 // No randomness: the same settings always give the same result.
-const createPalette = (colors, size) => {
+export const createPalette = (colors, size) => {
   const palette = [colors.reduce((a, b) => b.count > a.count ? b : a).rgb]
   const distances = colors.map(() => Infinity)
 
@@ -44,7 +44,7 @@ const createPalette = (colors, size) => {
 }
 
 // K-means: moves each palette color to the average of the colors it stands for
-const refinePalette = (colors, palette, iterations = 20) => {
+export const refinePalette = (colors, palette, iterations = 20) => {
   for (let i = 0; i < iterations; i++) {
     const sums = palette.map(() => [0, 0, 0, 0])
     for (const { rgb, count } of colors) {
@@ -62,24 +62,31 @@ const refinePalette = (colors, palette, iterations = 20) => {
   return palette.map(rgb => rgb.map(Math.round))
 }
 
-// Reduces the image to `size` opaque colors
-export const reduceColors = ({ width, height, pixels }, size) => {
+// The distinct colors of the image, transparency ignored: [{ pixel, count, rgb }]
+export const countColors = ({ pixels }) => {
   const counts = new Map()
   for (const pixel of pixels) {
     if (alpha(pixel)) counts.set(pixel | 0xff000000, (counts.get(pixel | 0xff000000) ?? 0) + 1)
   }
+  return [...counts].map(([pixel, count]) => ({ pixel, count, rgb: channels(pixel) }))
+}
 
-  const replacements = new Map([...counts.keys()].map(pixel => [pixel, pixel]))
-  if (counts.size > size) {
-    const colors = [...counts].map(([pixel, count]) => ({ pixel, count, rgb: channels(pixel) }))
-    const palette = refinePalette(colors, createPalette(colors, size))
-    for (const { pixel, rgb } of colors) {
-      const [r, g, b] = palette[nearest(rgb, palette)[0]]
-      replacements.set(pixel, 0xff000000 | b << 16 | g << 8 | r)
-    }
-  }
-
+// Replaces each color of the image with the nearest one of the palette
+export const applyPalette = ({ width, height, pixels }, colors, palette) => {
+  const replacements = new Map(colors.map(({ pixel, rgb }) => {
+    const [r, g, b] = palette[nearest(rgb, palette)[0]]
+    return [pixel, 0xff000000 | b << 16 | g << 8 | r]
+  }))
   return { width, height, pixels: pixels.map(pixel => alpha(pixel) && replacements.get(pixel | 0xff000000)) }
+}
+
+// Reduces the image to `size` opaque colors
+export const reduceColors = (image, size) => {
+  const colors = countColors(image)
+  const palette = colors.length > size
+    ? refinePalette(colors, createPalette(colors, size))
+    : colors.map(({ rgb }) => rgb)
+  return applyPalette(image, colors, palette)
 }
 
 // Merges neighbours of the same color into rectangles, then draws one path per color

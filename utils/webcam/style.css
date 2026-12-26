@@ -1,12 +1,44 @@
-
 .video-container {
+  display: grid;
   width: 85vw;
   height: calc(85vw * 3 / 4);
   margin: 24px auto;
 }
 
-video#webcam {
+.video-container > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   transform: rotateY(180deg);
   border-radius: 32px;
+}
+
+video#webcam {
   outline: 4px solid #cccc;
+}
+
+canvas#pixels {
+  image-rendering: pixelated;
+}
+
+canvas[hidden] {
+  display: none;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 1px solid #8888;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button[aria-pressed="true"] {
+  background: #263440;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Webcam · Sandbox</title>
-  <meta name="description" content="Display the webcam stream in a canvas.">
+  <meta name="description" content="Display the webcam stream, with a live pixel art filter.">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 
-  <script defer src="webcam.js"></script>
+  <script type="module" src="webcam.mjs"></script>
 
   <link rel="stylesheet" href="../../assets/css/knacss.css">
   <link rel="stylesheet" href="common.css">
@@ -22,8 +22,14 @@
 
   <main>
     <section>
+      <p>
+        <button type="button" id="pixel-art" aria-pressed="false" disabled>Pixel art</button>
+        <span id="message" role="status"></span>
+      </p>
+
       <div class="video-container">
-        <video id="webcam" width="100%" height="100%">Video not available.</video>
+        <video id="webcam" autoplay muted playsinline></video>
+        <canvas id="pixels" hidden></canvas>
       </div>
     </section>
   </main>
