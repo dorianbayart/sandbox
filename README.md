@@ -57,10 +57,15 @@ Fetch a JSON file and display a few SVG images: [SVG Icons](utils/svg-icons)
 ### Webcam
 [![Webcam](assets/thumbs/webcam.webp)](utils/webcam)
 
-Display a canvas with the webcam stream: [Webcam](utils/webcam)
+Display the webcam stream, and turn it into live pixel art with one button: [Webcam](utils/webcam)
 
 
 ## Experiments
+### Neural Lab
+[![Neural Lab](assets/thumbs/neural-lab.webp)](games/road/05)
+
+Train small neural networks to drive by evolution, change the settings and compare, then make your champions race each other: [Neural Lab](games/road/05)
+
 ### Neural Driving Blobs
 [![Neural Driving Blobs](assets/thumbs/neural-network.webp)](neural-network)
 
@@ -74,17 +79,17 @@ Display a dynamic glow effect depending on the webcam content: [Glow Effect](glo
 ### Canvas
 [![Canvas](assets/thumbs/canvas.webp)](canvas)
 
-Playing with canvas: mouse, responsive fullscreen, colors, simulated gravity: [Canvas](canvas)
+Playing with canvas: mouse and touch, responsive fullscreen, colors, simulated gravity: [Canvas](canvas)
 
 ### PeerToPeer
 [![PeerToPeer](assets/thumbs/peerjs.webp)](peerjs)
 
-Testing the PeerJS library (WebRTC): [PeerJS](peerjs)
+A small boilerplate for peer to peer games or apps: share a room with a QR code, then the browsers talk directly to each other (WebRTC, PeerJS): [PeerJS](peerjs)
 
-### Workers
-[![Workers](assets/thumbs/workers.webp)](workers)
+### Sort Race
+[![Sort Race](assets/thumbs/workers.webp)](workers)
 
-Use Web Workers to bubble sort a very big array: [Workers](workers)
+Quick, merge, heap and bubble sort race on the same array, each in its own Web Worker: [Sort Race](workers)
 
 ### Mathematics - Algorithms
 [![Hexagon Gravity](assets/thumbs/hexagon-gravity.webp)](mathematics/hexagon-gravity.html)
