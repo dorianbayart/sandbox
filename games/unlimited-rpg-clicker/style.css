@@ -821,6 +821,82 @@ i.cell:empty {
 
 /* --- Saves --- */
 
+#saves-games {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#saves-games li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 62px;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+
+#saves-games li > div {
+  flex: 1;
+}
+
+#saves-games b {
+  color: var(--ink);
+}
+
+#saves-games small {
+  display: block;
+  color: var(--pencil);
+  font-size: 0.875rem;
+}
+
+#saves-games .all {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+
+#saves-games .question {
+  padding: 0.75rem;
+  border-color: var(--refused);
+}
+
+#saves-games .question p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+#saves-games .question b {
+  display: block;
+}
+
+#saves-games .question button,
+#saves-games .all button,
+.pair button {
+  flex: 1;
+}
+
+.pair {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pair button {
+  padding-inline: 0.5rem;
+}
+
+#saves-dialog h3 {
+  margin: 1.25rem 0 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+  color: var(--pencil);
+  font: inherit;
+}
+
 #saves-dialog label {
   display: block;
   margin: 1rem 0 0.375rem;
@@ -908,6 +984,17 @@ dialog .primary,
   border-color: var(--fern);
   background: var(--fern);
   color: var(--paper);
+}
+
+.danger {
+  color: var(--refused);
+}
+
+.danger.sure {
+  border-color: var(--refused);
+  background: var(--refused);
+  color: var(--sheet);
+  font-weight: 600;
 }
 
 /* Phones, and narrow windows: the shop goes under the thumb. */

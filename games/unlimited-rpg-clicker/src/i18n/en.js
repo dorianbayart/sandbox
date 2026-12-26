@@ -74,7 +74,7 @@ export const en = {
     language: 'Language',
     newGame: 'New game',
     progress: (stage, best) => `Stage\u00a0${stage}, best\u00a0${best}`,
-    saves: 'Saves',
+    saves: 'My games',
     install: 'Install',
     update: 'Update',
   },
@@ -151,11 +151,19 @@ export const en = {
 
   /** Moving the games to another device, or to the installed app. */
   saves: {
-    title: 'Move my games',
-    export: 'To play somewhere else, copy this code:',
-    copy: 'Copy the code',
+    title: 'My games',
+    none: 'Not started yet',
+    erase: 'Erase',
+    eraseAll: 'Erase everything',
+    ask: (mode) => `Erase ${mode}?`,
+    askAll: 'Erase all your games?',
+    loss: 'You will lose everything: stage, record, gear and damage bonus.',
+    cancel: 'Cancel',
+    move: 'To play on another device:',
+    copy: 'Copy a code',
     copied: 'Copied',
-    byHand: 'Copy the selected text',
+    byHand: 'Copy the selected text:',
+    paste: 'Paste a code',
     import: 'To bring your games back, paste a code here:',
     invalid: 'This code does not work. Is it complete?',
     game: (mode, stage) => `${mode}: stage ${stage}`,
@@ -165,7 +173,7 @@ export const en = {
 
   install: {
     title: 'Install the game',
-    text: 'In Safari, tap the Share button, then “Add to Home Screen”. The app starts with its own saves: use the “Saves” button to bring yours.',
+    text: 'In Safari, tap the Share button, then “Add to Home Screen”. The app starts with its own saves: use the “My games” button to bring yours.',
     close: 'Got it',
   },
 

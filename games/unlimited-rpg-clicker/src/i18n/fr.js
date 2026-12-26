@@ -84,7 +84,7 @@ export const fr = {
     language: 'Langue',
     newGame: 'Nouvelle partie',
     progress: (stage, best) => `Niveau${NBSP}${stage}, record${NBSP}${best}`,
-    saves: 'Sauvegarde',
+    saves: 'Mes parties',
     install: 'Installer',
     update: 'Mettre à jour',
   },
@@ -160,11 +160,19 @@ export const fr = {
   },
 
   saves: {
-    title: 'Transférer mes parties',
-    export: `Pour jouer ailleurs, copie ce code${NBSP}:`,
-    copy: 'Copier le code',
+    title: 'Mes parties',
+    none: 'Pas encore commencé',
+    erase: 'Effacer',
+    eraseAll: 'Tout effacer',
+    ask: (mode) => `Effacer ${mode}${NBSP}?`,
+    askAll: `Effacer toutes tes parties${NBSP}?`,
+    loss: `Tu vas tout perdre${NBSP}: niveau, record, équipement et bonus de dégâts.`,
+    cancel: 'Annuler',
+    move: `Pour jouer sur un autre appareil${NBSP}:`,
+    copy: 'Copier un code',
     copied: `C’est copié${NBSP}!`,
-    byHand: 'Copie le texte sélectionné',
+    byHand: `Copie le texte sélectionné${NBSP}:`,
+    paste: 'Coller un code',
     import: `Pour récupérer tes parties, colle un code ici${NBSP}:`,
     invalid: `Ce code ne marche pas. Est-il complet${NBSP}?`,
     game: (mode, stage) => `${mode}${NBSP}: niveau ${stage}`,
@@ -174,7 +182,7 @@ export const fr = {
 
   install: {
     title: 'Installer le jeu',
-    text: `Dans Safari, touche le bouton Partager, puis «${NBSP}Sur l’écran d’accueil${NBSP}». L’application démarre sans tes parties${NBSP}: passe par le bouton «${NBSP}Sauvegarde${NBSP}» pour les retrouver.`,
+    text: `Dans Safari, touche le bouton Partager, puis «${NBSP}Sur l’écran d’accueil${NBSP}». L’application démarre sans tes parties${NBSP}: passe par le bouton «${NBSP}Mes parties${NBSP}» pour les retrouver.`,
     close: 'Compris',
   },
 

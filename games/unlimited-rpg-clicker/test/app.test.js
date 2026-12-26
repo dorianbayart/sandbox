@@ -7,6 +7,15 @@ import { buildServiceWorker } from '../tools/precache.js';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const modeIds = Object.keys(MODES);
 
+const useStorage = (context, stored) => {
+  globalThis.localStorage = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem: (key) => stored.delete(key),
+  };
+  context.after(() => delete globalThis.localStorage);
+};
+
 test('sw.js keeps the files of today: run `npm run precache` after a change', () => {
   assert.equal(read('sw.js'), buildServiceWorker());
 });
@@ -28,8 +37,7 @@ test('the icons have the size that the manifest says', () => {
 
 test('the games move from one device to another as a text', async (context) => {
   const stored = new Map();
-  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
-  context.after(() => delete globalThis.localStorage);
+  useStorage(context, stored);
   const { exportSaves, importSaves, loadSave, readCode, writeSave } = await import('../src/storage.js');
 
   assert.equal(exportSaves(modeIds), '');
@@ -47,4 +55,17 @@ test('the games move from one device to another as a text', async (context) => {
   for (const bad of ['', 'hello', code.slice(0, -30), 'URPG1:@@', wrap({}), wrap({ survivor: {} }), wrap({ other: { progress: { stage: 4 } } }), wrap(null)]) {
     assert.equal(readCode(bad, modeIds), null, bad);
   }
+});
+
+test('erasing a game touches neither the other ones nor the language', async (context) => {
+  useStorage(context, new Map());
+  const { eraseSave, loadLanguage, loadSave, writeLanguage, writeSave } = await import('../src/storage.js');
+  writeLanguage('fr');
+  writeSave('survivor', { stage: 47, cores: 12 });
+  writeSave('boss-rush', { stage: 31 });
+  eraseSave('survivor');
+  eraseSave('chain-reaction'); // never played
+  assert.equal(loadSave('survivor'), null);
+  assert.equal(loadSave('boss-rush').progress.stage, 31);
+  assert.equal(loadLanguage(), 'fr');
 });

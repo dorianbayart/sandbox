@@ -7,10 +7,10 @@ import { h } from './dom.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const progressLabel = (modeId) => {
+/** Null when the mode was never played. */
+export const progressLabel = (modeId) => {
   const progress = loadSave(modeId)?.progress;
-  if (!progress?.stage) return t.menu.newGame;
-  return t.menu.progress(progress.stage, progress.bestStage ?? progress.stage);
+  return progress?.stage ? t.menu.progress(progress.stage, progress.bestStage ?? progress.stage) : null;
 };
 
 /** The game opens from the card that was picked: see the `open` animation in style.css. */
@@ -46,7 +46,7 @@ export class Menu {
       h('div', { className: 'window' }, canvas),
       h('h2', {}, label),
       h('p', {}, tagline),
-      h('p', { className: 'progress' }, progressLabel(modeId)),
+      h('p', { className: 'progress' }, progressLabel(modeId) ?? t.menu.newGame),
     );
     return h('li', {}, link);
   }

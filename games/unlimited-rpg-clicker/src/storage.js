@@ -35,6 +35,14 @@ export const writeSave = (modeId, progress) => {
   }
 };
 
+export const eraseSave = (modeId) => {
+  try {
+    localStorage.removeItem(key(modeId));
+  } catch {
+    // Storage blocked: there was nothing to erase.
+  }
+};
+
 const CODE = 'URPG1:';
 
 /** All the games in one text, empty if there is none. Only numbers and ids inside: btoa is enough. */
